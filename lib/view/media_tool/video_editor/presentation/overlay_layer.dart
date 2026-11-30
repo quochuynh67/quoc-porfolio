@@ -96,6 +96,7 @@ class OverlayLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final local = position - overlay.start;
     final m = computeMotion(overlay, position, playing, unit);
+    final transform = overlayTransformAt(overlay, position);
 
     Widget child = _content(m, local);
 
@@ -126,8 +127,8 @@ class OverlayLayer extends StatelessWidget {
     return Positioned.fill(
       child: Align(
         alignment: Alignment(
-          overlay.position.dx * 2 - 1,
-          overlay.position.dy * 2 - 1,
+          transform.position.dx * 2 - 1,
+          transform.position.dy * 2 - 1,
         ),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -139,9 +140,9 @@ class OverlayLayer extends StatelessWidget {
             child: Opacity(
               opacity: m.opacity,
               child: Transform.rotate(
-                angle: overlay.rotation + m.rotation,
+                angle: transform.rotation + m.rotation,
                 child: Transform.scale(
-                  scale: overlay.scale * m.scale,
+                  scale: transform.scale * m.scale,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(

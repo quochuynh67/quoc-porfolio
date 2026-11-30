@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+
 import 'package:flutter_portfolio/view/media_tool/video_editor/application/project_codec.dart';
 import 'package:flutter_portfolio/view/media_tool/video_editor/domain/video_editor_project.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,14 @@ void main() {
           start: const Duration(seconds: 1),
           duration: const Duration(seconds: 2),
           video: Uint8List.fromList([4, 5]),
+          keyframes: const [
+            OverlayKeyframe(
+              time: Duration(seconds: 1),
+              position: Offset(.8, .2),
+              scale: 1.4,
+              rotation: .2,
+            ),
+          ],
         ),
       ],
       audioTracks: [
@@ -49,6 +59,8 @@ void main() {
     expect(restored.clips.single.shaderId, 'crosswarp');
     expect(restored.clips.single.speed, 1.5);
     expect(restored.overlays.single.video, [4, 5]);
+    expect(restored.overlays.single.keyframes.single.position,
+        const Offset(.8, .2));
     expect(restored.audioTracks.single.bytes, [6, 7]);
   });
 }

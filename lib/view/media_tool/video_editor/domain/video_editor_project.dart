@@ -149,7 +149,6 @@ extension EditorTransitionMeta on EditorTransition {
         EditorTransition.circle => 'Circle reveal',
         EditorTransition.blinds => 'Blinds',
         EditorTransition.pixelate => 'Mosaic',
-        EditorTransition.shader => 'Shader',
         EditorTransition.fx => 'FX pack',
       };
 
@@ -172,7 +171,6 @@ extension EditorTransitionMeta on EditorTransition {
         EditorTransition.circle => Icons.radio_button_unchecked_rounded,
         EditorTransition.blinds => Icons.view_week_rounded,
         EditorTransition.pixelate => Icons.grid_view_rounded,
-        EditorTransition.shader => Icons.auto_awesome_rounded,
         EditorTransition.fx => Icons.movie_filter_rounded,
       };
 }
@@ -339,6 +337,20 @@ class EditorTextStyle {
 }
 
 @immutable
+class OverlayKeyframe {
+  const OverlayKeyframe({
+    required this.time,
+    required this.position,
+    required this.scale,
+    required this.rotation,
+  });
+  final Duration time;
+  final Offset position;
+  final double scale;
+  final double rotation;
+}
+
+@immutable
 class EditorOverlay {
   const EditorOverlay({
     required this.id,
@@ -355,6 +367,7 @@ class EditorOverlay {
     this.loop = OverlayLoop.none,
     this.sprite,
     this.video,
+    this.keyframes = const [],
   });
 
   final String id;
@@ -377,6 +390,7 @@ class EditorOverlay {
 
   /// For [EditorOverlayType.video] (WebM/MP4, screen blended).
   final Uint8List? video;
+  final List<OverlayKeyframe> keyframes;
 
   Duration get end => start + duration;
 
@@ -391,6 +405,7 @@ class EditorOverlay {
     OverlayEnter? enter,
     OverlayExit? exit,
     OverlayLoop? loop,
+    List<OverlayKeyframe>? keyframes,
   }) {
     return EditorOverlay(
       id: id,
@@ -407,6 +422,7 @@ class EditorOverlay {
       loop: loop ?? this.loop,
       sprite: sprite,
       video: video,
+      keyframes: keyframes ?? this.keyframes,
     );
   }
 }

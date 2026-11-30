@@ -1543,6 +1543,32 @@ class _EditPanel extends StatelessWidget {
         3.1416,
         (v) => controller.updateSelectedOverlay(rotation: v),
       ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: controller.addSelectedOverlayKeyframe,
+            icon: const Icon(Icons.add_location_alt_outlined, size: 16),
+            label: Text('Keyframe (${o.keyframes.length})'),
+          ),
+          if (o.keyframes.isNotEmpty)
+            TextButton.icon(
+              onPressed: controller.clearSelectedOverlayKeyframes,
+              icon: const Icon(Icons.layers_clear_outlined, size: 16),
+              label: const Text('Clear'),
+            ),
+        ],
+      ),
+      if (o.keyframes.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'Move the playhead, adjust position/scale/rotation, then add another keyframe.',
+            style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.4),
+          ),
+        ),
       if (total > Duration.zero) ...[
         _slider(
           'Start ${_sec(o.start)}s',

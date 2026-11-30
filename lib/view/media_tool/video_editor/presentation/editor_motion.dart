@@ -31,6 +31,48 @@ class MotionFrame {
   final double glitch;
 }
 
+({Offset position, double scale, double rotation}) overlayTransformAt(
+  EditorOverlay overlay,
+  Duration position,
+) {
+  final frames = [...overlay.keyframes]
+    ..sort((a, b) => a.time.compareTo(b.time));
+  if (frames.isEmpty) {
+    return (
+      position: overlay.position,
+      scale: overlay.scale,
+      rotation: overlay.rotation
+    );
+  }
+  final local = position - overlay.start;
+  if (local <= frames.first.time) {
+    final f = frames.first;
+    return (position: f.position, scale: f.scale, rotation: f.rotation);
+  }
+  if (local >= frames.last.time) {
+    final f = frames.last;
+    return (position: f.position, scale: f.scale, rotation: f.rotation);
+  }
+  for (var i = 1; i < frames.length; i++) {
+    final b = frames[i];
+    if (local > b.time) continue;
+    final a = frames[i - 1];
+    final span = b.time.inMicroseconds - a.time.inMicroseconds;
+    final raw = (local.inMicroseconds - a.time.inMicroseconds) / span;
+    final t = Curves.easeInOut.transform(raw.clamp(0.0, 1.0));
+    return (
+      position: Offset.lerp(a.position, b.position, t)!,
+      scale: a.scale + (b.scale - a.scale) * t,
+      rotation: a.rotation + (b.rotation - a.rotation) * t,
+    );
+  }
+  return (
+    position: overlay.position,
+    scale: overlay.scale,
+    rotation: overlay.rotation
+  );
+}
+
 Duration enterDuration(EditorOverlay o) {
   final cap = Duration(milliseconds: o.duration.inMilliseconds ~/ 2);
   final chars = o.label.length;

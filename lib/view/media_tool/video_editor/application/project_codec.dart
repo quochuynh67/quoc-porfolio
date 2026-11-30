@@ -128,6 +128,16 @@ Map<String, dynamic> _overlay(EditorOverlay overlay) => {
       'id': overlay.id,
       'spriteData': _sprite(overlay.sprite),
       if (overlay.video != null) 'video': _b64(overlay.video!),
+      'keyframes': [
+        for (final frame in overlay.keyframes)
+          {
+            'time': frame.time.inMicroseconds,
+            'x': frame.position.dx,
+            'y': frame.position.dy,
+            'scale': frame.scale,
+            'rotation': frame.rotation,
+          }
+      ],
     };
 
 EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
@@ -147,6 +157,16 @@ EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
     loop: base?.loop ?? OverlayLoop.none,
     sprite: _spriteFromJson(j['spriteData']) ?? base?.sprite,
     video: j['video'] == null ? null : _bytes(j['video']),
+    keyframes: [
+      for (final item in (j['keyframes'] as List? ?? const []))
+        OverlayKeyframe(
+          time: Duration(microseconds: (item['time'] as num).toInt()),
+          position: Offset(
+              (item['x'] as num).toDouble(), (item['y'] as num).toDouble()),
+          scale: (item['scale'] as num).toDouble(),
+          rotation: (item['rotation'] as num).toDouble(),
+        ),
+    ],
   );
 }
 

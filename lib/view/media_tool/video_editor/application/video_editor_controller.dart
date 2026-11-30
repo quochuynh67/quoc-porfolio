@@ -416,6 +416,41 @@ class VideoEditorController extends ChangeNotifier {
     _commit(next, coalesce: 'overlay:$id');
   }
 
+  void addSelectedOverlayKeyframe() {
+    final overlay = selectedOverlay;
+    if (overlay == null) return;
+    final rawLocal = _position - overlay.start;
+    final local = rawLocal < Duration.zero
+        ? Duration.zero
+        : rawLocal > overlay.duration
+            ? overlay.duration
+            : rawLocal;
+    final frame = OverlayKeyframe(
+      time: local,
+      position: overlay.position,
+      scale: overlay.scale,
+      rotation: overlay.rotation,
+    );
+    final frames = [
+      ...overlay.keyframes
+          .where((f) => (f.time - local).inMilliseconds.abs() > 40),
+      frame
+    ]..sort((a, b) => a.time.compareTo(b.time));
+    _commit(_project.copyWith(overlays: [
+      for (final item in _project.overlays)
+        item.id == overlay.id ? item.copyWith(keyframes: frames) : item,
+    ]));
+  }
+
+  void clearSelectedOverlayKeyframes() {
+    final overlay = selectedOverlay;
+    if (overlay == null || overlay.keyframes.isEmpty) return;
+    _commit(_project.copyWith(overlays: [
+      for (final item in _project.overlays)
+        item.id == overlay.id ? item.copyWith(keyframes: const []) : item,
+    ]));
+  }
+
   // ------------------------------------------------------------ selection
 
   void selectClip(String id) {
