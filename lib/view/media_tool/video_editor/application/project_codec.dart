@@ -138,6 +138,7 @@ Map<String, dynamic> _overlay(EditorOverlay overlay) => {
             'rotation': frame.rotation,
           }
       ],
+      'mask': overlay.mask.name,
     };
 
 EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
@@ -167,6 +168,10 @@ EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
           rotation: (item['rotation'] as num).toDouble(),
         ),
     ],
+    mask: OverlayMask.values.firstWhere(
+      (value) => value.name == j['mask'],
+      orElse: () => OverlayMask.none,
+    ),
   );
 }
 

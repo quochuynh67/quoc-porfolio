@@ -6,6 +6,8 @@ enum EditorAssetType { video, image, audio }
 
 enum EditorOverlayType { text, sticker, sprite, particles, video }
 
+enum OverlayMask { none, rounded, circle }
+
 /// Enter / exit animation of an overlay.
 enum OverlayEnter {
   none,
@@ -368,6 +370,7 @@ class EditorOverlay {
     this.sprite,
     this.video,
     this.keyframes = const [],
+    this.mask = OverlayMask.none,
   });
 
   final String id;
@@ -391,6 +394,7 @@ class EditorOverlay {
   /// For [EditorOverlayType.video] (WebM/MP4, screen blended).
   final Uint8List? video;
   final List<OverlayKeyframe> keyframes;
+  final OverlayMask mask;
 
   Duration get end => start + duration;
 
@@ -406,6 +410,7 @@ class EditorOverlay {
     OverlayExit? exit,
     OverlayLoop? loop,
     List<OverlayKeyframe>? keyframes,
+    OverlayMask? mask,
   }) {
     return EditorOverlay(
       id: id,
@@ -423,6 +428,7 @@ class EditorOverlay {
       sprite: sprite,
       video: video,
       keyframes: keyframes ?? this.keyframes,
+      mask: mask ?? this.mask,
     );
   }
 }

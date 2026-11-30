@@ -99,6 +99,12 @@ class OverlayLayer extends StatelessWidget {
     final transform = overlayTransformAt(overlay, position);
 
     Widget child = _content(m, local);
+    child = switch (overlay.mask) {
+      OverlayMask.none => child,
+      OverlayMask.rounded =>
+        ClipRRect(borderRadius: BorderRadius.circular(18 * unit), child: child),
+      OverlayMask.circle => ClipOval(child: child),
+    };
 
     if (m.glitch > 0 && overlay.type == EditorOverlayType.text) {
       Widget ghost(Color color, double dx) => Transform.translate(

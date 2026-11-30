@@ -392,6 +392,7 @@ class VideoEditorController extends ChangeNotifier {
     OverlayEnter? enter,
     OverlayExit? exit,
     OverlayLoop? loop,
+    OverlayMask? mask,
   }) {
     final id = _selectedOverlayId;
     if (id == null) return;
@@ -409,6 +410,7 @@ class VideoEditorController extends ChangeNotifier {
                   enter: enter,
                   exit: exit,
                   loop: loop,
+                  mask: mask,
                 )
               : item)
           .toList(),

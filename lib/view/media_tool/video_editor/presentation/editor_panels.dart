@@ -1596,6 +1596,29 @@ class _EditPanel extends StatelessWidget {
             style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.4),
           ),
         ),
+      if (o.type == EditorOverlayType.video ||
+          o.type == EditorOverlayType.sprite ||
+          o.type == EditorOverlayType.sticker) ...[
+        const SizedBox(height: 10),
+        const Text('MASK',
+            style: TextStyle(
+                color: Colors.white38,
+                fontSize: 9,
+                fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final mask in OverlayMask.values)
+              ChoiceChip(
+                label:
+                    Text(mask.name[0].toUpperCase() + mask.name.substring(1)),
+                selected: o.mask == mask,
+                onSelected: (_) => controller.updateSelectedOverlay(mask: mask),
+              ),
+          ],
+        ),
+      ],
       if (total > Duration.zero) ...[
         _slider(
           'Start ${_sec(o.start)}s',
