@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../application/export_plan.dart';
+import '../application/project_preflight.dart';
 import '../domain/video_editor_project.dart';
 import '../platform/editor_exporter.dart';
 import 'export_prep.dart';
@@ -440,6 +441,7 @@ class _ExportDialogState extends State<ExportDialog> {
   Widget _body(int w, int h, int seconds) {
     switch (_phase) {
       case _Phase.options:
+        final preflight = inspectProject(_project, _shortSide);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,6 +486,8 @@ class _ExportDialogState extends State<ExportDialog> {
                 onSelectionChanged: (s) => setState(() => _shortSide = s.first),
               ),
             ),
+            const SizedBox(height: 16),
+            _preflightPanel(preflight),
             const SizedBox(height: 16),
             _panel(
               child: Column(
@@ -811,6 +815,88 @@ class _ExportDialogState extends State<ExportDialog> {
           ],
         );
     }
+  }
+
+  Widget _preflightPanel(ProjectPreflight report) {
+    Color color(PreflightSeverity severity) => switch (severity) {
+          PreflightSeverity.info => const Color(0xFF34D399),
+          PreflightSeverity.warning => const Color(0xFFFBBF24),
+          PreflightSeverity.danger => const Color(0xFFFB7185),
+        };
+    return _panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                  report.risky
+                      ? Icons.warning_amber_rounded
+                      : Icons.health_and_safety_outlined,
+                  color: report.risky
+                      ? const Color(0xFFFB7185)
+                      : const Color(0xFF34D399),
+                  size: 19),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Browser export preflight',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+              ),
+              Text('${formatBytes(report.inputBytes)} media',
+                  style:
+                      const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${report.renderFrames} rendered frames · '
+            '${formatBytes(report.estimatedWorkingBytes)} estimated workload · '
+            '${report.recommendedShortSide}p recommended',
+            style: const TextStyle(
+                color: Color(0xFFCBD5E1), fontSize: 11, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          for (final issue in report.issues)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.circle, size: 7, color: color(issue.severity)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                            text: '${issue.title}. ',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
+                        TextSpan(text: issue.detail),
+                      ]),
+                      style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          fontSize: 10.5,
+                          height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_shortSide > report.recommendedShortSide) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  setState(() => _shortSide = report.recommendedShortSide),
+              icon: const Icon(Icons.speed_rounded, size: 16),
+              label: Text('Use recommended ${report.recommendedShortSide}p'),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   List<Widget> _actions() {
