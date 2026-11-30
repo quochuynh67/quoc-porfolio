@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../screen/widget/media_ui.dart';
 import '../application/template_store.dart';
@@ -61,10 +61,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? VideoEditorController();
     _controller.addListener(_onControllerChanged);
-    _playbackTimer = Timer.periodic(
-      const Duration(milliseconds: 33),
-      (_) => _controller.tick(),
-    );
+    _syncPlaybackClock();
   }
 
   @override
@@ -79,6 +76,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
   /// Jump to the Edit tab when the user selects something, except while they
   /// are in a tool that works on that selection already.
   void _onControllerChanged() {
+    _syncPlaybackClock();
     final clipId = _controller.selectedClipId;
     final overlayId = _controller.selectedOverlayId;
     final changed = (clipId != null && clipId != _lastClipId) ||
@@ -95,32 +93,92 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     if (!keep) setState(() => _tool = EditorTool.edit);
   }
 
+  /// Keep a 30 fps clock only while playback is active. The old permanent
+  /// timer woke the browser 30 times per second even on an idle editor.
+  void _syncPlaybackClock() {
+    if (_controller.isPlaying) {
+      _playbackTimer ??= Timer.periodic(
+        const Duration(milliseconds: 33),
+        (_) => _controller.tick(),
+      );
+    } else {
+      _playbackTimer?.cancel();
+      _playbackTimer = null;
+    }
+  }
+
+  bool get _isEditingText {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context != null &&
+        context.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  void _unlessEditing(VoidCallback action) {
+    if (!_isEditingText) action();
+  }
+
+  void _seekBy(Duration delta) =>
+      _controller.seek(_controller.position + delta);
+
+  Map<ShortcutActivator, VoidCallback> get _shortcuts => {
+        const SingleActivator(LogicalKeyboardKey.space): () =>
+            _unlessEditing(_controller.togglePlayback),
+        const SingleActivator(LogicalKeyboardKey.keyS): () =>
+            _unlessEditing(_controller.splitSelectedClip),
+        const SingleActivator(LogicalKeyboardKey.delete): () =>
+            _unlessEditing(_controller.removeSelection),
+        const SingleActivator(LogicalKeyboardKey.backspace): () =>
+            _unlessEditing(_controller.removeSelection),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _unlessEditing(() => _seekBy(const Duration(seconds: -1))),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _unlessEditing(() => _seekBy(const Duration(seconds: 1))),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true): () =>
+            _unlessEditing(() => _seekBy(const Duration(seconds: -5))),
+        const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true): () =>
+            _unlessEditing(() => _seekBy(const Duration(seconds: 5))),
+        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): () =>
+            _unlessEditing(_controller.undo),
+        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
+            () => _unlessEditing(_controller.redo),
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
+            _unlessEditing(_controller.undo),
+        const SingleActivator(LogicalKeyboardKey.keyY, control: true): () =>
+            _unlessEditing(_controller.redo),
+      };
+
   void _selectTool(EditorTool tool) => setState(() => _tool = tool);
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final compact = width < 700;
-        final toolbar = _Toolbar(
-          controller: _controller,
-          actions: _actions,
-          compact: width < 900,
-          showTitle: width >= 520,
-          onExport: _showExportPlan,
-        );
-        return Column(
-          children: [
-            toolbar,
-            Expanded(
-              child: compact
-                  ? _buildCompact(constraints)
-                  : _buildWide(constraints, width),
-            ),
-          ],
-        );
-      },
+    return CallbackShortcuts(
+      bindings: _shortcuts,
+      child: Focus(
+        autofocus: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final compact = width < 700;
+            final toolbar = _Toolbar(
+              controller: _controller,
+              actions: _actions,
+              compact: width < 900,
+              showTitle: width >= 520,
+              onExport: _showExportPlan,
+            );
+            return Column(
+              children: [
+                toolbar,
+                Expanded(
+                  child: compact
+                      ? _buildCompact(constraints)
+                      : _buildWide(constraints, width),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
