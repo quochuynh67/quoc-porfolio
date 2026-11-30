@@ -579,8 +579,27 @@ ExportPlan buildExportPlan(ExportRequest r) {
         inputs[file] = tracks[a].bytes;
         cleanup.add(file);
         args.addAll(['-i', file]);
-        mix.add('[$inputIndex:a]atrim=duration=${sec(total)},'
-            'asetpts=PTS-STARTPTS,volume=${tracks[a].volume.toStringAsFixed(3)}[m$a]');
+        final track = tracks[a];
+        final fadeOutStart =
+            total > track.fadeOut ? total - track.fadeOut : Duration.zero;
+        final filters = <String>[
+          'atrim=duration=${sec(total)}',
+          'asetpts=PTS-STARTPTS',
+          'volume=${track.volume.toStringAsFixed(3)}',
+          if (track.fadeIn > Duration.zero)
+            'afade=t=in:st=0:d=${sec(track.fadeIn)}',
+          if (track.fadeOut > Duration.zero)
+            'afade=t=out:st=${sec(fadeOutStart)}:d=${sec(track.fadeOut)}',
+        ];
+        final raw = 'mr$a';
+        mix.add('[$inputIndex:a]${filters.join(',')}[$raw]');
+        if (track.autoDuck) {
+          final ratio = 1 + (1 - track.duckLevel) * 12;
+          mix.add('[$raw][0:a]sidechaincompress=threshold=0.035:'
+              'attack=20:release=450:ratio=${ratio.toStringAsFixed(2)}[m$a]');
+        } else {
+          mix.add('[$raw]anull[m$a]');
+        }
         inputIndex++;
       }
       final labels = ['[a0]', for (var a = 0; a < tracks.length; a++) '[m$a]'];

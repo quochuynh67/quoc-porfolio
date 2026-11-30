@@ -175,6 +175,10 @@ Map<String, dynamic> _audio(EditorAudioTrack track) => {
       'name': track.name,
       'bytes': _b64(track.bytes),
       'volume': track.volume,
+      'fadeIn': track.fadeIn.inMicroseconds,
+      'fadeOut': track.fadeOut.inMicroseconds,
+      'autoDuck': track.autoDuck,
+      'duckLevel': track.duckLevel,
     };
 
 EditorAudioTrack _audioFromJson(Map<String, dynamic> j) => EditorAudioTrack(
@@ -182,4 +186,8 @@ EditorAudioTrack _audioFromJson(Map<String, dynamic> j) => EditorAudioTrack(
       name: j['name'] as String,
       bytes: _bytes(j['bytes']),
       volume: (j['volume'] as num).toDouble(),
+      fadeIn: Duration(microseconds: (j['fadeIn'] as num? ?? 0).toInt()),
+      fadeOut: Duration(microseconds: (j['fadeOut'] as num? ?? 0).toInt()),
+      autoDuck: j['autoDuck'] as bool? ?? false,
+      duckLevel: (j['duckLevel'] as num? ?? .28).toDouble(),
     );

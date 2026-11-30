@@ -620,6 +620,30 @@ class VideoEditorController extends ChangeNotifier {
     );
   }
 
+  void updateAudioTrack(
+    String id, {
+    Duration? fadeIn,
+    Duration? fadeOut,
+    bool? autoDuck,
+    double? duckLevel,
+  }) {
+    _commit(
+      _project.copyWith(
+        audioTracks: _project.audioTracks
+            .map((t) => t.id == id
+                ? t.copyWith(
+                    fadeIn: fadeIn,
+                    fadeOut: fadeOut,
+                    autoDuck: autoDuck,
+                    duckLevel: duckLevel,
+                  )
+                : t)
+            .toList(),
+      ),
+      coalesce: 'audiofx:$id',
+    );
+  }
+
   // ------------------------------------------------------ effect library
 
   final List<EditorFx> fxLibrary = [];

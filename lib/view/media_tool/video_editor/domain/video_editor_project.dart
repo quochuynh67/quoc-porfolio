@@ -434,15 +434,38 @@ class EditorAudioTrack {
     required this.name,
     required this.bytes,
     this.volume = .65,
+    this.fadeIn = Duration.zero,
+    this.fadeOut = Duration.zero,
+    this.autoDuck = false,
+    this.duckLevel = .28,
   });
 
   final String id;
   final String name;
   final Uint8List bytes;
   final double volume;
+  final Duration fadeIn;
+  final Duration fadeOut;
+  final bool autoDuck;
+  final double duckLevel;
 
-  EditorAudioTrack copyWith({double? volume}) => EditorAudioTrack(
-      id: id, name: name, bytes: bytes, volume: volume ?? this.volume);
+  EditorAudioTrack copyWith({
+    double? volume,
+    Duration? fadeIn,
+    Duration? fadeOut,
+    bool? autoDuck,
+    double? duckLevel,
+  }) =>
+      EditorAudioTrack(
+        id: id,
+        name: name,
+        bytes: bytes,
+        volume: volume ?? this.volume,
+        fadeIn: fadeIn ?? this.fadeIn,
+        fadeOut: fadeOut ?? this.fadeOut,
+        autoDuck: autoDuck ?? this.autoDuck,
+        duckLevel: duckLevel ?? this.duckLevel,
+      );
 }
 
 @immutable

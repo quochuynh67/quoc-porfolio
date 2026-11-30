@@ -175,7 +175,15 @@ void main() {
         ),
       ],
       audioTracks: [
-        EditorAudioTrack(id: 'a1', name: 'm', bytes: music, volume: .5)
+        EditorAudioTrack(
+          id: 'a1',
+          name: 'm',
+          bytes: music,
+          volume: .5,
+          fadeIn: Duration(milliseconds: 300),
+          fadeOut: Duration(milliseconds: 400),
+          autoDuck: true,
+        )
       ],
     );
 
