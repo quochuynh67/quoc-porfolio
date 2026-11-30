@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../screen/widget/media_ui.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/video_editor_project.dart';
+import '../platform/audio_waveform.dart';
 import 'editor_visuals.dart';
 
 const _labelWidth = 64.0;
@@ -392,8 +394,8 @@ class _TrackArea extends StatelessWidget {
                       color: const Color(0xFF007BA7),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: CustomPaint(
-                      painter: _WavePainter(),
+                    child: _AudioWaveformTrack(
+                      bytes: project.audioTracks.first.bytes,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Align(
@@ -877,14 +879,59 @@ class _RulerPainter extends CustomPainter {
       oldDelegate.pps != pps;
 }
 
+class _AudioWaveformTrack extends StatefulWidget {
+  const _AudioWaveformTrack({required this.bytes, required this.child});
+  final Uint8List bytes;
+  final Widget child;
+
+  @override
+  State<_AudioWaveformTrack> createState() => _AudioWaveformTrackState();
+}
+
+class _AudioWaveformTrackState extends State<_AudioWaveformTrack> {
+  late Future<List<double>> _waveform;
+
+  @override
+  void initState() {
+    super.initState();
+    _waveform = AudioWaveform().extract(widget.bytes);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AudioWaveformTrack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.bytes, widget.bytes)) {
+      _waveform = AudioWaveform().extract(widget.bytes);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<double>>(
+        future: _waveform,
+        builder: (context, snapshot) => CustomPaint(
+          painter: _WavePainter(snapshot.data ?? const []),
+          child: widget.child,
+        ),
+      );
+}
+
 class _WavePainter extends CustomPainter {
+  const _WavePainter(this.samples);
+  final List<double> samples;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.cyanAccent.withValues(alpha: .5)
       ..strokeWidth = 1;
-    for (var x = 0.0; x < size.width; x += 4) {
-      final wave = 4 + (math.sin(x * .17).abs() * (size.height * .5));
+    final count =
+        samples.isEmpty ? math.max(1, size.width ~/ 4) : samples.length;
+    final step = size.width / count;
+    for (var i = 0; i < count; i++) {
+      final x = i * step;
+      final amplitude =
+          samples.isEmpty ? .15 + math.sin(x * .17).abs() * .35 : samples[i];
+      final wave = 3 + amplitude * (size.height - 6);
       canvas.drawLine(
         Offset(x, size.height / 2 - wave / 2),
         Offset(x, size.height / 2 + wave / 2),
@@ -894,5 +941,6 @@ class _WavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _WavePainter oldDelegate) =>
+      oldDelegate.samples != samples;
 }
