@@ -28,7 +28,7 @@ abstract class VideoSource {
 
   /// Pulls the current frame, or null when nothing changed since the last
   /// call (or no frame is available yet).
-  Future<ui.Image?> grabFrame({bool force = false});
+  Future<ui.Image?> grabFrame({bool force = false, int? maxWidth});
   void dispose();
 }
 

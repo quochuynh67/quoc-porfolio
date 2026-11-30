@@ -122,6 +122,11 @@ class _EditorPreviewState extends State<EditorPreview> {
     final position = _editor.position;
     final active = _editor.activeClip;
     final transition = _editor.activeTransition;
+    final previewMaxWidth = switch (_editor.previewQuality) {
+      PreviewQuality.performance => 480,
+      PreviewQuality.auto => playing ? 720 : 1280,
+      PreviewQuality.full => null,
+    };
 
     // What should exist right now.
     final wanted = <String>{};
@@ -292,7 +297,7 @@ class _EditorPreviewState extends State<EditorPreview> {
       }
 
       if (wanted.contains(key) && !key.startsWith('audio:')) {
-        final image = await source.grabFrame();
+        final image = await source.grabFrame(maxWidth: previewMaxWidth);
         if (image != null) {
           _frames[key]?.dispose();
           _frames[key] = image;
@@ -492,6 +497,40 @@ class _CanvasBar extends StatelessWidget {
                 size: 20,
                 color: project.fitContain ? Colors.cyanAccent : Colors.white70,
               ),
+            ),
+          ),
+          PopupMenuButton<PreviewQuality>(
+            tooltip: 'Preview quality (export always uses originals)',
+            initialValue: controller.previewQuality,
+            onSelected: controller.setPreviewQuality,
+            itemBuilder: (context) => [
+              for (final quality in PreviewQuality.values)
+                PopupMenuItem(
+                  value: quality,
+                  child: Row(
+                    children: [
+                      Icon(
+                        quality == controller.previewQuality
+                            ? Icons.check_rounded
+                            : Icons.speed_rounded,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(quality.label),
+                    ],
+                  ),
+                ),
+            ],
+            icon: Icon(
+              controller.previewQuality == PreviewQuality.performance
+                  ? Icons.speed_rounded
+                  : controller.previewQuality == PreviewQuality.full
+                      ? Icons.hd_rounded
+                      : Icons.auto_awesome_rounded,
+              size: 19,
+              color: controller.previewQuality == PreviewQuality.performance
+                  ? Colors.amberAccent
+                  : Colors.white70,
             ),
           ),
           const SizedBox(width: 4),

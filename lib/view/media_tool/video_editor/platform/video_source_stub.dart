@@ -33,7 +33,8 @@ class _StubVideoSource implements VideoSource {
   @override
   void setLoop(bool loop) {}
   @override
-  Future<ui.Image?> grabFrame({bool force = false}) async => null;
+  Future<ui.Image?> grabFrame({bool force = false, int? maxWidth}) async =>
+      null;
   @override
   void dispose() {}
 }

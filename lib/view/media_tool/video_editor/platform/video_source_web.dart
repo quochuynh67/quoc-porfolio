@@ -128,7 +128,7 @@ class _WebVideoSource implements VideoSource {
   void setLoop(bool loop) => _video?.loop = loop;
 
   @override
-  Future<ui.Image?> grabFrame({bool force = false}) async {
+  Future<ui.Image?> grabFrame({bool force = false, int? maxWidth}) async {
     final v = _video;
     if (v == null || _disposed || _grabbing || !_hasVideo) return null;
     if (v.readyState < 2 || v.videoWidth == 0) return null;
@@ -138,10 +138,13 @@ class _WebVideoSource implements VideoSource {
     try {
       _lastGrabbed = t;
       _forceNext = false;
+      final scale = maxWidth != null && v.videoWidth > maxWidth
+          ? maxWidth / v.videoWidth
+          : 1.0;
       return await ui_web.createImageFromTextureSource(
         v as JSAny,
-        width: v.videoWidth,
-        height: v.videoHeight,
+        width: (v.videoWidth * scale).round(),
+        height: (v.videoHeight * scale).round(),
         transferOwnership: false,
       );
     } catch (_) {

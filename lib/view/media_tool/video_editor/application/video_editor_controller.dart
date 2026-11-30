@@ -27,6 +27,16 @@ class ActiveTransition {
   final double progress;
 }
 
+enum PreviewQuality { auto, performance, full }
+
+extension PreviewQualityLabel on PreviewQuality {
+  String get label => switch (this) {
+        PreviewQuality.auto => 'Auto',
+        PreviewQuality.performance => 'Performance',
+        PreviewQuality.full => 'Full',
+      };
+}
+
 class VideoEditorController extends ChangeNotifier {
   VideoEditorProject _project = const VideoEditorProject();
   final List<VideoEditorProject> _undoStack = [];
@@ -36,6 +46,7 @@ class VideoEditorController extends ChangeNotifier {
   String? _selectedClipId;
   String? _selectedOverlayId;
   bool _isPlaying = false;
+  PreviewQuality _previewQuality = PreviewQuality.auto;
   DateTime? _lastTick;
   String? _coalesceKey;
   DateTime? _coalesceAt;
@@ -56,6 +67,7 @@ class VideoEditorController extends ChangeNotifier {
   VideoEditorProject get project => _project;
   Duration get position => _position;
   bool get isPlaying => _isPlaying;
+  PreviewQuality get previewQuality => _previewQuality;
   bool get canUndo => _undoStack.isNotEmpty;
   bool get canRedo => _redoStack.isNotEmpty;
   String? get selectedClipId => _selectedClipId;
@@ -87,6 +99,12 @@ class VideoEditorController extends ChangeNotifier {
     _position = Duration.zero;
     _isPlaying = false;
     _lastTick = null;
+    notifyListeners();
+  }
+
+  void setPreviewQuality(PreviewQuality value) {
+    if (_previewQuality == value) return;
+    _previewQuality = value;
     notifyListeners();
   }
 
