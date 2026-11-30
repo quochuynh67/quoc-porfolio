@@ -653,6 +653,39 @@ class VideoEditorController extends ChangeNotifier {
     );
   }
 
+  /// Applies a conservative short-form recipe without uploading any media.
+  void applySmartEditRecipe() {
+    final clips = <EditorClip>[];
+    for (var i = 0; i < _project.clips.length; i++) {
+      final clip = _project.clips[i];
+      if (i == 0) {
+        clips.add(clip);
+        continue;
+      }
+      final durationMs = clip.duration.inMilliseconds;
+      clips.add(clip.copyWith(
+        transition:
+            i.isEven ? EditorTransition.fade : EditorTransition.slideLeft,
+        transitionDuration: Duration(
+          milliseconds: durationMs.clamp(350, 650).toInt(),
+        ),
+      ));
+    }
+    final audio = [
+      for (final track in _project.audioTracks)
+        track.copyWith(
+          autoDuck: true,
+          fadeIn: track.fadeIn == Duration.zero
+              ? const Duration(milliseconds: 700)
+              : track.fadeIn,
+          fadeOut: track.fadeOut == Duration.zero
+              ? const Duration(milliseconds: 700)
+              : track.fadeOut,
+        ),
+    ];
+    _commit(_project.copyWith(clips: clips, audioTracks: audio));
+  }
+
   // ------------------------------------------------------ effect library
 
   final List<EditorFx> fxLibrary = [];

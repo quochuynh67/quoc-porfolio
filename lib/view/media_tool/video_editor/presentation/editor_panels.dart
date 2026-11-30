@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../screen/widget/media_ui.dart';
 import '../application/template_store.dart';
 import '../application/video_breakdown_service.dart';
+import '../application/smart_edit_advisor.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/editor_catalog.dart';
 import '../domain/editor_template.dart';
@@ -1715,9 +1716,66 @@ class _AnalyzePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final markdown =
         const VideoBreakdownService().buildVideoMarkdown(controller.project);
+    final report = const SmartEditAdvisor().inspect(controller.project);
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        _PanelTitle(
+          'Smart edit score · ${report.score}/100',
+          trailing: FilledButton.tonalIcon(
+            onPressed: controller.project.clips.length < 2
+                ? null
+                : () {
+                    controller.applySmartEditRecipe();
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Balanced transitions and audio applied.'),
+                    ));
+                  },
+            icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
+            label: const Text('Auto polish', style: TextStyle(fontSize: 11)),
+          ),
+        ),
+        const Text(
+          'Private local analysis. It checks timeline structure only; your media is never uploaded.',
+          style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
+        ),
+        const SizedBox(height: 10),
+        if (report.suggestions.isEmpty)
+          const _HintBox(
+            icon: Icons.task_alt_rounded,
+            text: 'The timeline passes all local editing checks.',
+          )
+        else
+          for (final suggestion in report.suggestions)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.cyanAccent.withValues(alpha: .045),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: Colors.cyanAccent.withValues(alpha: .16)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(suggestion.title,
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(suggestion.detail,
+                        style: const TextStyle(
+                            color: Colors.white54, fontSize: 11)),
+                    const SizedBox(height: 5),
+                    Text('Next: ${suggestion.action}',
+                        style: const TextStyle(
+                            color: Colors.cyanAccent, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: 18),
         _PanelTitle(
           'Project breakdown',
           trailing: TextButton.icon(
