@@ -19,10 +19,35 @@ class ExportDialog extends StatefulWidget {
 
 enum _Phase { options, running, done, failed }
 
+enum _ExportTarget { original, vertical, landscape, square }
+
+extension on _ExportTarget {
+  String get label => switch (this) {
+        _ExportTarget.original => 'Original',
+        _ExportTarget.vertical => '9:16',
+        _ExportTarget.landscape => '16:9',
+        _ExportTarget.square => '1:1',
+      };
+  double? get ratio => switch (this) {
+        _ExportTarget.original => null,
+        _ExportTarget.vertical => 9 / 16,
+        _ExportTarget.landscape => 16 / 9,
+        _ExportTarget.square => 1,
+      };
+  String get suffix => switch (this) {
+        _ExportTarget.original => 'original',
+        _ExportTarget.vertical => 'vertical',
+        _ExportTarget.landscape => 'landscape',
+        _ExportTarget.square => 'square',
+      };
+}
+
 class _ExportDialogState extends State<ExportDialog> {
   final EditorExporter _exporter = EditorExporter();
   _Phase _phase = _Phase.options;
   int _shortSide = 720;
+  final Set<_ExportTarget> _targets = {_ExportTarget.original};
+  final List<({String name, Uint8List bytes})> _downloads = [];
   bool _music = true;
   String _label = '';
   String _logLine = '';
@@ -83,6 +108,7 @@ class _ExportDialogState extends State<ExportDialog> {
       _logLine = '';
       _fraction = 0;
       _cancelled = false;
+      _downloads.clear();
     });
     try {
       final imagePngs = <String, Uint8List>{};
@@ -91,52 +117,66 @@ class _ExportDialogState extends State<ExportDialog> {
           imagePngs[c.id] = await imageToPng(c.bytes);
         }
       }
-      if (!mounted) return;
-      final sequences = await renderSequences(
-        context,
-        _project,
-        _shortSide,
-        isCancelled: () => _cancelled,
-        onProgress: (label, fraction) {
-          if (mounted) {
-            setState(() {
-              _label = label;
-              _fraction = fraction * .35;
-            });
-          }
-        },
-      );
-      if (!mounted || _cancelled) return;
-      final outcome = await _exporter.run(
-        ExportRequest(
-          project: _project,
-          shortSide: _shortSide,
-          imagePngs: imagePngs,
-          sequences: sequences,
-          includeMusic: _music,
-        ),
-        (label, fraction) {
-          if (mounted) {
-            setState(() {
-              _label = label;
-              _fraction = .35 + fraction * .65;
-            });
-          }
-        },
-        onLog: (line) {
-          if (mounted && line.trim().isNotEmpty) {
-            _logLine = line.trim();
-            _lastOutput = DateTime.now();
-          }
-        },
-      );
+      final targets = _targets.toList();
+      final warnings = <String>[];
+      ExportOutcome? outcome;
+      for (var index = 0; index < targets.length; index++) {
+        if (!mounted || _cancelled) return;
+        final target = targets[index];
+        final project = _project.copyWith(
+            aspectRatio: target.ratio ?? _project.aspectRatio);
+        final sequences = await renderSequences(
+          context,
+          project,
+          _shortSide,
+          isCancelled: () => _cancelled,
+          onProgress: (label, fraction) {
+            if (mounted) {
+              setState(() {
+                _label = '${target.label} · $label';
+                _fraction = (index + fraction * .35) / targets.length;
+              });
+            }
+          },
+        );
+        if (!mounted || _cancelled) return;
+        outcome = await _exporter.run(
+          ExportRequest(
+            project: project,
+            shortSide: _shortSide,
+            imagePngs: imagePngs,
+            sequences: sequences,
+            includeMusic: _music,
+          ),
+          (label, fraction) {
+            if (mounted) {
+              setState(() {
+                _label = '${target.label} · $label';
+                _fraction = (index + .35 + fraction * .65) / targets.length;
+              });
+            }
+          },
+          onLog: (line) {
+            if (mounted && line.trim().isNotEmpty) {
+              _logLine = line.trim();
+              _lastOutput = DateTime.now();
+            }
+          },
+        );
+        if (!outcome.ok) break;
+        warnings.addAll(outcome.warnings);
+        final name = 'quoc-media-${target.suffix}.mp4';
+        _downloads.add((name: name, bytes: outcome.bytes!));
+        _exporter.download(outcome.bytes!, name);
+      }
       _ticker?.cancel();
       _clock.stop();
       if (!mounted || _cancelled) return;
-      if (outcome.ok) _exporter.download(outcome.bytes!, 'vlog.mp4');
       setState(() {
-        _outcome = outcome;
-        _phase = outcome.ok ? _Phase.done : _Phase.failed;
+        _outcome = outcome != null && outcome.ok
+            ? ExportOutcome.success(outcome.bytes, warnings)
+            : outcome;
+        _phase = outcome?.ok == true ? _Phase.done : _Phase.failed;
       });
     } catch (e) {
       if (!mounted) return;
@@ -487,6 +527,32 @@ class _ExportDialogState extends State<ExportDialog> {
               ),
             ),
             const SizedBox(height: 16),
+            const Text('EXPORT FORMATS',
+                style: TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final target in _ExportTarget.values)
+                  FilterChip(
+                    label: Text(target.label),
+                    selected: _targets.contains(target),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _targets.add(target);
+                      } else if (_targets.length > 1) {
+                        _targets.remove(target);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _preflightPanel(preflight),
             const SizedBox(height: 16),
             _panel(
@@ -722,9 +788,10 @@ class _ExportDialogState extends State<ExportDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            const Center(
-              child: Text('vlog.mp4 is ready',
-                  style: TextStyle(
+            Center(
+              child: Text(
+                  '${_downloads.length} export${_downloads.length == 1 ? '' : 's'} ready',
+                  style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w800)),
@@ -926,7 +993,11 @@ class _ExportDialogState extends State<ExportDialog> {
       case _Phase.done:
         return [
           TextButton(
-            onPressed: () => _exporter.download(_outcome!.bytes!, 'vlog.mp4'),
+            onPressed: () {
+              for (final item in _downloads) {
+                _exporter.download(item.bytes, item.name);
+              }
+            },
             child: const Text('Download another copy'),
           ),
           FilledButton(
