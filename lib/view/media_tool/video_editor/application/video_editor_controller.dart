@@ -686,6 +686,27 @@ class VideoEditorController extends ChangeNotifier {
     _commit(_project.copyWith(clips: clips, audioTracks: audio));
   }
 
+  void applyBrandStyle({
+    required String fontFamily,
+    required Color primary,
+    required Color accent,
+  }) {
+    _commit(_project.copyWith(overlays: [
+      for (final overlay in _project.overlays)
+        if (overlay.type == EditorOverlayType.text)
+          overlay.copyWith(
+            style: overlay.style.copyWith(
+              fontFamily: fontFamily,
+              color: primary,
+              glow: accent.withValues(alpha: .55),
+              gradient: [primary, accent],
+            ),
+          )
+        else
+          overlay,
+    ]));
+  }
+
   // ------------------------------------------------------ effect library
 
   final List<EditorFx> fxLibrary = [];

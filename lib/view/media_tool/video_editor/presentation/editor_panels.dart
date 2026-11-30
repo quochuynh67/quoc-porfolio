@@ -1246,6 +1246,25 @@ class _TemplatePanel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        const _PanelTitle('Brand kit'),
+        const Text(
+          'Apply a consistent font and colour system to every text layer.',
+          style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _brandChip(context, 'Quốc Neon', 'Montserrat',
+                const Color(0xFFFFFFFF), const Color(0xFF22D3EE)),
+            _brandChip(context, 'Creator', 'Poppins', const Color(0xFFFFF7ED),
+                const Color(0xFFF97316)),
+            _brandChip(context, 'Editorial', 'Playfair Display',
+                const Color(0xFFF8FAFC), const Color(0xFFA78BFA)),
+          ],
+        ),
+        const SizedBox(height: 20),
         _PanelTitle(
           'Vlog templates',
           trailing: TextButton.icon(
@@ -1277,6 +1296,31 @@ class _TemplatePanel extends StatelessWidget {
               style: TextStyle(color: Colors.white30, fontSize: 11)),
         ],
       ],
+    );
+  }
+
+  Widget _brandChip(BuildContext context, String name, String font,
+      Color primary, Color accent) {
+    return ActionChip(
+      avatar: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(colors: [primary, accent]),
+        ),
+      ),
+      label: Text(name, style: const TextStyle(fontSize: 11)),
+      onPressed: () {
+        controller.applyBrandStyle(
+          fontFamily: font,
+          primary: primary,
+          accent: accent,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Applied $name to all text layers.')),
+        );
+      },
     );
   }
 

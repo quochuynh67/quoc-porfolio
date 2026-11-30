@@ -342,6 +342,30 @@ class EditorTextStyle {
   final bool italic;
   final List<Color>? gradient;
   final double radius;
+
+  EditorTextStyle copyWith({
+    String? fontFamily,
+    Color? color,
+    Color? background,
+    Color? glow,
+    List<Color>? gradient,
+  }) =>
+      EditorTextStyle(
+        fontFamily: fontFamily ?? this.fontFamily,
+        fontSize: fontSize,
+        weight: weight,
+        color: color ?? this.color,
+        background: background ?? this.background,
+        stroke: stroke,
+        strokeWidth: strokeWidth,
+        glow: glow ?? this.glow,
+        shadow: shadow,
+        letterSpacing: letterSpacing,
+        uppercase: uppercase,
+        italic: italic,
+        gradient: gradient ?? this.gradient,
+        radius: radius,
+      );
 }
 
 @immutable
