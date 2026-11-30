@@ -7,6 +7,7 @@ import '../domain/editor_catalog.dart';
 import '../domain/editor_template.dart';
 import '../domain/video_editor_project.dart';
 import '../domain/ids.dart';
+import 'caption_parser.dart';
 
 /// Describes a transition that is currently playing at the playhead.
 class ActiveTransition {
@@ -225,6 +226,38 @@ class VideoEditorController extends ChangeNotifier {
         bytes: bytes,
       ),
     ]));
+  }
+
+  void addCaptionCues(List<CaptionCue> cues) {
+    if (cues.isEmpty) return;
+    final stamp = nextStamp();
+    final overlays = <EditorOverlay>[
+      ..._project.overlays,
+      for (var i = 0; i < cues.length; i++)
+        EditorOverlay(
+          id: 'caption_${stamp}_$i',
+          type: EditorOverlayType.text,
+          label: cues[i].text,
+          start: cues[i].start,
+          duration: cues[i].end - cues[i].start,
+          position: const Offset(.5, .82),
+          style: const EditorTextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 22,
+            weight: 800,
+            color: Colors.white,
+            background: Color(0xB3000000),
+            shadow: true,
+            radius: 7,
+          ),
+          enter: OverlayEnter.fade,
+          exit: OverlayExit.fade,
+        ),
+    ];
+    _commit(_project.copyWith(overlays: overlays));
+    _selectedOverlayId = overlays.last.id;
+    _selectedClipId = null;
+    notifyListeners();
   }
 
   // ------------------------------------------------------------- overlays

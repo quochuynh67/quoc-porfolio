@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../screen/widget/media_ui.dart';
 import '../application/template_store.dart';
+import '../application/caption_parser.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/editor_template.dart';
 import '../domain/video_editor_project.dart';
@@ -57,6 +59,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     saveProjectTemplate: _saveProjectTemplate,
     saveTextTemplate: _saveTextTemplate,
     importTemplateJson: _importTemplateJson,
+    importCaptions: _importCaptions,
   );
 
   @override
@@ -486,6 +489,29 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
       _controller.addAudio(file.name, bytes);
     } catch (error) {
       if (mounted) _showMessage('Import failed: $error', isError: true);
+    }
+  }
+
+  Future<void> _importCaptions() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['srt', 'vtt'],
+        withData: true,
+      );
+      final file = result?.files.firstOrNull;
+      if (file?.bytes == null) return;
+      final cues =
+          parseCaptions(utf8.decode(file!.bytes!, allowMalformed: true));
+      if (cues.isEmpty) {
+        _showMessage('No valid caption cues found.', isError: true);
+        return;
+      }
+      _controller.addCaptionCues(cues);
+      _selectTool(EditorTool.text);
+      _showMessage('${cues.length} caption cues imported.');
+    } catch (error) {
+      if (mounted) _showMessage('Caption import failed: $error', isError: true);
     }
   }
 

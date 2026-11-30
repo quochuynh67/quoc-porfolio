@@ -60,6 +60,7 @@ class EditorImportActions {
     required this.saveProjectTemplate,
     required this.saveTextTemplate,
     required this.importTemplateJson,
+    required this.importCaptions,
   });
   final VoidCallback pickVideo;
   final VoidCallback pickImage;
@@ -70,6 +71,7 @@ class EditorImportActions {
   final VoidCallback saveProjectTemplate;
   final VoidCallback saveTextTemplate;
   final VoidCallback importTemplateJson;
+  final VoidCallback importCaptions;
 }
 
 /// Content of the active tool. Sized by its parent; scrolls internally.
@@ -259,6 +261,11 @@ class _MediaPanel extends StatelessWidget {
               icon: const Icon(Icons.music_note_rounded, size: 18),
               label: const Text('Music'),
             ),
+            OutlinedButton.icon(
+              onPressed: actions.importCaptions,
+              icon: const Icon(Icons.subtitles_outlined, size: 18),
+              label: const Text('SRT / VTT'),
+            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -390,7 +397,7 @@ class _TextPanelState extends State<_TextPanel> {
       children: [
         _PanelTitle('Text templates (${textTemplates.length + mine.length})'),
         _CategoryChips(
-          categories: [...textCategories, 'Mine'],
+          categories: const [...textCategories, 'Mine'],
           selected: _category,
           onSelected: (value) => setState(() => _category = value),
         ),
