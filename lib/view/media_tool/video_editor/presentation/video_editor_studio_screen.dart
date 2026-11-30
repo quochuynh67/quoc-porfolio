@@ -12,6 +12,7 @@ import '../application/video_editor_controller.dart';
 import '../domain/editor_template.dart';
 import '../domain/video_editor_project.dart';
 import '../platform/draft_store.dart';
+import '../platform/proxy_generator.dart';
 import 'editor_panels.dart';
 import 'editor_preview.dart';
 import 'editor_visuals.dart';
@@ -41,6 +42,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
   bool _restoringDraft = true;
   bool _savingDraft = false;
   DateTime? _draftSavedAt;
+  bool _generatingProxy = false;
   EditorTool _tool = EditorTool.media;
   String? _lastClipId;
   String? _lastOverlayId;
@@ -60,6 +62,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     saveTextTemplate: _saveTextTemplate,
     importTemplateJson: _importTemplateJson,
     importCaptions: _importCaptions,
+    generateProxy: _generateProxy,
   );
 
   @override
@@ -512,6 +515,30 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
       _showMessage('${cues.length} caption cues imported.');
     } catch (error) {
       if (mounted) _showMessage('Caption import failed: $error', isError: true);
+    }
+  }
+
+  Future<void> _generateProxy() async {
+    final clip = _controller.selectedClip;
+    final generator = ProxyGenerator();
+    if (clip == null ||
+        clip.type != EditorAssetType.video ||
+        _generatingProxy ||
+        !generator.supported) {
+      return;
+    }
+    _generatingProxy = true;
+    _showMessage('Generating a 540p editing proxy…');
+    try {
+      final proxy = await generator.generate(clip.bytes, (label) {});
+      if (!mounted) return;
+      _controller.setClipProxy(clip.id, proxy);
+      _controller.setPreviewQuality(PreviewQuality.performance);
+      _showMessage('Proxy ready. Export still uses the original media.');
+    } catch (error) {
+      if (mounted) _showMessage('Proxy failed: $error', isError: true);
+    } finally {
+      _generatingProxy = false;
     }
   }
 

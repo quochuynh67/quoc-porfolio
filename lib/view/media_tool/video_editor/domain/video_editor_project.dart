@@ -234,6 +234,7 @@ class EditorClip {
     this.speed = 1,
     this.volume = 1,
     this.filter = const EditorFilter(),
+    this.proxyBytes,
   });
 
   final String id;
@@ -260,6 +261,7 @@ class EditorClip {
   final double speed;
   final double volume;
   final EditorFilter filter;
+  final Uint8List? proxyBytes;
 
   /// Source time that corresponds to the end of this clip.
   Duration get trimEnd =>
@@ -279,6 +281,7 @@ class EditorClip {
     double? speed,
     double? volume,
     EditorFilter? filter,
+    Object? proxyBytes = _keep,
   }) {
     return EditorClip(
       id: id ?? this.id,
@@ -296,6 +299,9 @@ class EditorClip {
       speed: speed ?? this.speed,
       volume: volume ?? this.volume,
       filter: filter ?? this.filter,
+      proxyBytes: identical(proxyBytes, _keep)
+          ? this.proxyBytes
+          : proxyBytes as Uint8List?,
     );
   }
 }

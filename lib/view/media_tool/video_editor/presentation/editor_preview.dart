@@ -41,6 +41,12 @@ class _EditorPreviewState extends State<EditorPreview> {
 
   VideoEditorController get _editor => widget.controller;
 
+  String _clipKey(EditorClip clip) {
+    final proxy = clip.proxyBytes != null &&
+        _editor.previewQuality != PreviewQuality.full;
+    return 'clip:${clip.id}:${proxy ? 'proxy' : 'original'}';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -133,10 +139,16 @@ class _EditorPreviewState extends State<EditorPreview> {
     final clipKeys = <String, EditorClip>{};
     void wantClip(EditorClip? clip) {
       if (clip == null || clip.type != EditorAssetType.video) return;
-      final key = 'clip:${clip.id}';
+      final key = _clipKey(clip);
       wanted.add(key);
       clipKeys[key] = clip;
-      _open(key, clip.bytes, clipId: clip.id);
+      _open(
+          key,
+          clip.proxyBytes != null &&
+                  _editor.previewQuality != PreviewQuality.full
+              ? clip.proxyBytes!
+              : clip.bytes,
+          clipId: clip.id);
     }
 
     wantClip(active);
@@ -167,7 +179,7 @@ class _EditorPreviewState extends State<EditorPreview> {
 
     // Dispose sources that are gone from the project.
     final valid = <String>{
-      for (final c in project.clips) 'clip:${c.id}',
+      for (final c in project.clips) _clipKey(c),
       for (final o in project.overlays) 'ov:${o.id}',
       for (final t in project.audioTracks) 'audio:${t.id}',
       for (final c in project.clips)
@@ -326,7 +338,7 @@ class _EditorPreviewState extends State<EditorPreview> {
         child: SizedBox.expand(child: ClipVisual(clip: clip, fit: fit)),
       );
     }
-    final key = 'clip:${clip.id}';
+    final key = _clipKey(clip);
     if (_failed.contains(key)) return const _DecodeError();
     if (_frames[key] == null) {
       return const ColoredBox(

@@ -91,6 +91,7 @@ Map<String, dynamic> _clipToJson(EditorClip clip) => {
       'name': clip.name,
       'type': clip.type.name,
       'bytes': _b64(clip.bytes),
+      if (clip.proxyBytes != null) 'proxy': _b64(clip.proxyBytes!),
       'duration': clip.duration.inMicroseconds,
       'transition': clip.transition.name,
       'transitionDuration': clip.transitionDuration.inMicroseconds,
@@ -108,6 +109,7 @@ EditorClip _clipFromJson(Map<String, dynamic> j) => EditorClip(
       name: j['name'] as String,
       type: EditorAssetType.values.firstWhere((v) => v.name == j['type']),
       bytes: _bytes(j['bytes']),
+      proxyBytes: j['proxy'] == null ? null : _bytes(j['proxy']),
       duration: Duration(microseconds: (j['duration'] as num).toInt()),
       transition: transitionFromName(j['transition']),
       transitionDuration:

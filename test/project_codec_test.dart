@@ -1,7 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-
 import 'package:flutter_portfolio/view/media_tool/video_editor/application/project_codec.dart';
 import 'package:flutter_portfolio/view/media_tool/video_editor/domain/video_editor_project.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +15,7 @@ void main() {
           name: 'clip.mp4',
           type: EditorAssetType.video,
           bytes: Uint8List.fromList([1, 2, 3]),
+          proxyBytes: Uint8List.fromList([8, 9]),
           duration: const Duration(seconds: 4),
           trimStart: const Duration(milliseconds: 500),
           transition: EditorTransition.shader,
@@ -56,6 +55,7 @@ void main() {
     expect(restored.aspectRatio, 16 / 9);
     expect(restored.fitContain, isTrue);
     expect(restored.clips.single.bytes, [1, 2, 3]);
+    expect(restored.clips.single.proxyBytes, [8, 9]);
     expect(restored.clips.single.shaderId, 'crosswarp');
     expect(restored.clips.single.speed, 1.5);
     expect(restored.overlays.single.video, [4, 5]);

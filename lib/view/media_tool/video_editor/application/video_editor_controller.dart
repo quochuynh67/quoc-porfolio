@@ -594,6 +594,13 @@ class VideoEditorController extends ChangeNotifier {
         coalesce: 'vol:$id');
   }
 
+  void setClipProxy(String id, Uint8List? bytes) {
+    _commit(_project.copyWith(clips: [
+      for (final clip in _project.clips)
+        clip.id == id ? clip.copyWith(proxyBytes: bytes) : clip,
+    ]));
+  }
+
   void setSelectedClipFilter(EditorFilter filter) {
     final id = _selectedClipId;
     if (id == null) return;

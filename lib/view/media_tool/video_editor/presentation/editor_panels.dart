@@ -61,6 +61,7 @@ class EditorImportActions {
     required this.saveTextTemplate,
     required this.importTemplateJson,
     required this.importCaptions,
+    required this.generateProxy,
   });
   final VoidCallback pickVideo;
   final VoidCallback pickImage;
@@ -72,6 +73,7 @@ class EditorImportActions {
   final VoidCallback saveTextTemplate;
   final VoidCallback importTemplateJson;
   final VoidCallback importCaptions;
+  final VoidCallback generateProxy;
 }
 
 /// Content of the active tool. Sized by its parent; scrolls internally.
@@ -1489,6 +1491,18 @@ class _EditPanel extends StatelessWidget {
             icon: const Icon(Icons.content_cut_rounded, size: 16),
             label: const Text('Split'),
           ),
+          if (!isImage)
+            OutlinedButton.icon(
+              onPressed: actions.generateProxy,
+              icon: Icon(
+                clip.proxyBytes == null
+                    ? Icons.speed_rounded
+                    : Icons.verified_rounded,
+                size: 16,
+              ),
+              label: Text(
+                  clip.proxyBytes == null ? 'Generate proxy' : 'Rebuild proxy'),
+            ),
           OutlinedButton.icon(
             onPressed: controller.removeSelection,
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
