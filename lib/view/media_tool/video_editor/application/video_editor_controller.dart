@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../domain/editor_catalog.dart';
 import '../domain/editor_template.dart';
-import '../domain/filter_catalog.dart';
 import '../domain/video_editor_project.dart';
 import '../domain/ids.dart';
 
@@ -74,6 +73,21 @@ class VideoEditorController extends ChangeNotifier {
       if (overlay.id == _selectedOverlayId) return overlay;
     }
     return null;
+  }
+
+  /// Replaces the complete editor state when a persisted browser draft is
+  /// restored. Draft loading is a new session, so stale undo history and
+  /// selections must not reference objects from the previous project.
+  void restoreProject(VideoEditorProject project) {
+    _project = project;
+    _undoStack.clear();
+    _redoStack.clear();
+    _selectedClipId = null;
+    _selectedOverlayId = null;
+    _position = Duration.zero;
+    _isPlaying = false;
+    _lastTick = null;
+    notifyListeners();
   }
 
   int get activeClipIndex {
@@ -642,7 +656,7 @@ class VideoEditorController extends ChangeNotifier {
     final index = _project.clips.indexWhere((c) => c.id == clipId);
     if (index <= 0) return;
     final start = clipStart(index);
-    final lead = const Duration(milliseconds: 600);
+    const lead = Duration(milliseconds: 600);
     _position = start > lead ? start - lead : Duration.zero;
     _isPlaying = true;
     _lastTick = DateTime.now();
@@ -653,7 +667,7 @@ class VideoEditorController extends ChangeNotifier {
   void previewSelectedOverlay() {
     final o = selectedOverlay;
     if (o == null) return;
-    final lead = const Duration(milliseconds: 300);
+    const lead = Duration(milliseconds: 300);
     _position = o.start > lead ? o.start - lead : Duration.zero;
     _isPlaying = true;
     _lastTick = DateTime.now();

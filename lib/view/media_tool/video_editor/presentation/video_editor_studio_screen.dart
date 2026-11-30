@@ -9,6 +9,7 @@ import '../application/template_store.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/editor_template.dart';
 import '../domain/video_editor_project.dart';
+import '../platform/draft_store.dart';
 import 'editor_panels.dart';
 import 'editor_preview.dart';
 import 'editor_visuals.dart';
@@ -33,6 +34,11 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
   late final TemplateStore _store;
   late final bool _ownsStore;
   Timer? _playbackTimer;
+  Timer? _draftTimer;
+  late final DraftStore _draftStore;
+  bool _restoringDraft = true;
+  bool _savingDraft = false;
+  DateTime? _draftSavedAt;
   EditorTool _tool = EditorTool.media;
   String? _lastClipId;
   String? _lastOverlayId;
@@ -60,13 +66,16 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     _store = widget.store ?? TemplateStore();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? VideoEditorController();
+    _draftStore = DraftStore();
     _controller.addListener(_onControllerChanged);
     _syncPlaybackClock();
+    unawaited(_restoreDraft());
   }
 
   @override
   void dispose() {
     _playbackTimer?.cancel();
+    _draftTimer?.cancel();
     _controller.removeListener(_onControllerChanged);
     if (_ownsController) _controller.dispose();
     if (_ownsStore) _store.dispose();
@@ -77,6 +86,7 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
   /// are in a tool that works on that selection already.
   void _onControllerChanged() {
     _syncPlaybackClock();
+    _scheduleDraftSave();
     final clipId = _controller.selectedClipId;
     final overlayId = _controller.selectedOverlayId;
     final changed = (clipId != null && clipId != _lastClipId) ||
@@ -91,6 +101,48 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
             overlay?.type == EditorOverlayType.sticker) ||
         _tool == EditorTool.edit;
     if (!keep) setState(() => _tool = EditorTool.edit);
+  }
+
+  Future<void> _restoreDraft() async {
+    if (!_draftStore.supported || !_ownsController) {
+      _restoringDraft = false;
+      return;
+    }
+    try {
+      final draft = await _draftStore.load();
+      if (!mounted) return;
+      if (draft != null && draft.project.clips.isNotEmpty) {
+        _controller.restoreProject(draft.project);
+        _draftSavedAt = draft.savedAt;
+        _showMessage('Recovered your browser draft.');
+      }
+    } catch (_) {
+      // Private browsing and storage policies may disable IndexedDB.
+    } finally {
+      _restoringDraft = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _scheduleDraftSave() {
+    if (_restoringDraft || !_draftStore.supported || !_ownsController) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(seconds: 2), _saveDraft);
+  }
+
+  Future<void> _saveDraft() async {
+    if (_savingDraft || _controller.project.clips.isEmpty) return;
+    _savingDraft = true;
+    if (mounted) setState(() {});
+    try {
+      await _draftStore.save(_controller.project);
+      _draftSavedAt = DateTime.now();
+    } catch (_) {
+      // Keep editing available when quota is exhausted.
+    } finally {
+      _savingDraft = false;
+      if (mounted) setState(() {});
+    }
   }
 
   /// Keep a 30 fps clock only while playback is active. The old permanent
@@ -165,6 +217,13 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
               compact: width < 900,
               showTitle: width >= 520,
               onExport: _showExportPlan,
+              draftLabel: !_draftStore.supported
+                  ? null
+                  : _savingDraft
+                      ? 'Saving…'
+                      : _draftSavedAt == null
+                          ? 'Local draft'
+                          : 'Saved',
             );
             return Column(
               children: [
@@ -461,6 +520,7 @@ class _Toolbar extends StatelessWidget {
     required this.onExport,
     required this.compact,
     required this.showTitle,
+    required this.draftLabel,
   });
 
   final VideoEditorController controller;
@@ -468,6 +528,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onExport;
   final bool compact;
   final bool showTitle;
+  final String? draftLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -504,6 +565,15 @@ class _Toolbar extends StatelessWidget {
               icon: const Icon(Icons.redo_rounded),
             ),
             const Spacer(),
+            if (!compact && draftLabel != null) ...[
+              const Icon(Icons.cloud_done_outlined,
+                  size: 15, color: Color(0xFF34D399)),
+              const SizedBox(width: 5),
+              Text(draftLabel!,
+                  style:
+                      const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+              const SizedBox(width: 12),
+            ],
             if (!compact) ...[
               OutlinedButton.icon(
                 onPressed: actions.pickVideo,
