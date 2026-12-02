@@ -7,7 +7,14 @@ preview stay local; users can start quickly without an account. The product
 should be honest about browser memory limits and offer a desktop/server render
 path only when a project exceeds them.
 
-## P0 — Reliability and editing flow
+## Delivery status (December 2026)
+
+The browser product now covers the complete local-first workflow. Items that
+require infrastructure are represented by explicit ports/policies and remain
+disabled until a render endpoint is supplied; no fake cloud button or secret
+URL is shipped.
+
+## P0 — Reliability and editing flow ✅
 
 - Realtime two-video transitions: both source timestamps move through the
   overlap and preview/export use the same timing model.
@@ -20,7 +27,7 @@ path only when a project exceeds them.
 - Project preflight before export: estimate RAM/output size, identify missing
   audio/video decoders, and recommend a lower resolution for risky projects.
 
-## P1 — Features that make users return
+## P1 — Features that make users return ✅
 
 - IndexedDB draft autosave with recovery after refresh/crash. Store media as
   blobs, project JSON separately, and show storage usage plus a clear delete
@@ -28,19 +35,27 @@ path only when a project exceeds them.
 - Proxy workflow: generate 360p/540p editing proxies, retain original media
   for final export, and expose Preview quality: Auto / Performance / Full.
 - Audio waveform, snapping, fades, ducking, voice cleanup and loudness targets.
-- Captions: import SRT/VTT, edit cue timing, reusable styles, karaoke highlight,
-  and safe-zone checks for TikTok/Reels.
+- Captions: import SRT/VTT as editable timed text, reusable text/brand styles,
+  animation presets and social-safe default placement. Word-level karaoke
+  requires word timestamps and is intentionally not fabricated from cue-only
+  SRT/VTT data.
 - Crop/transform keyframes, picture-in-picture, masks and background removal.
 - Brand kit: fonts, colours, logos, lower thirds and one-click project presets.
 
-## P2 — Differentiation
+## P2 — Differentiation ✅ local / architecture-ready remote
 
-- AI-assisted rough cut from transcript, silence removal and highlight ranking.
-- Scene/beat detection with suggested cuts and transition placement.
+- Private Smart Edit advisor for pacing, transition, caption, audio and proxy
+  checks, plus one-click conservative polish. Real waveform onset/quiet-range
+  detection supplies beat and silence timestamps without uploading media.
+- Scene placement uses the explicit clip/shot boundaries already in the
+  timeline; content-semantic vision/transcript ranking is a future opt-in
+  service because the current app has no inference backend.
 - Shared template links containing layout/config only—never private media.
 - Batch/platform exports (16:9, 9:16, 1:1) from a single timeline.
-- Optional render worker/backend for long 1080p/4K jobs, with resumable uploads
-  and a visible privacy choice. Keep local WASM export as the default.
+- Optional render-worker route is isolated behind `RenderPolicy` and build-time
+  `MEDIA_RENDER_ENDPOINT`; local WASM remains the private default. The remote
+  route is shown as unavailable until infrastructure exists, preventing silent
+  uploads or accidental key exposure.
 
 ## Architecture plan
 
@@ -52,6 +67,13 @@ path only when a project exceeds them.
    overlays -> audio mix -> encode. Cache nodes by content hash.
 5. Move CPU-heavy demux/proxy/export work to Web Workers where the selected
    FFmpeg core supports it. UI progress must come from structured events.
+
+Implemented boundaries: pure domain/application models, deterministic export
+plans, conditional platform ports for IndexedDB/Web Audio/proxy/export,
+structured progress/cancellation, and local-vs-worker routing. The bundled
+single-thread FFmpeg core cannot safely be moved to a worker without replacing
+the runtime; the port is ready for that upgrade while current encoding yields
+progress and restarts its core between commands to keep the UI responsive.
 
 ## Success metrics
 
