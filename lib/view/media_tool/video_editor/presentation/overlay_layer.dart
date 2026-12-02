@@ -67,19 +67,19 @@ class OverlayLayer extends StatelessWidget {
         return ParticleView(kind: overlay.label, time: local, size: 160 * unit);
       case EditorOverlayType.video:
         final frame = videoFrame;
-        return SizedBox(
+        final content = SizedBox(
           width: 140 * unit,
           height: 140 * unit,
-          child: BlendBox(
-            blendMode: BlendMode.screen,
-            child: frame == null
-                ? const SizedBox.shrink()
-                : RawImage(
-                    image: frame,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium),
-          ),
+          child: frame == null
+              ? const SizedBox.shrink()
+              : RawImage(
+                  image: frame,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium),
         );
+        return overlay.chromaKeyGreen
+            ? content
+            : BlendBox(blendMode: BlendMode.screen, child: content);
       case EditorOverlayType.text:
         return EditorTextView(
           text: overlay.label,
@@ -99,6 +99,33 @@ class OverlayLayer extends StatelessWidget {
     final transform = overlayTransformAt(overlay, position);
 
     Widget child = _content(m, local);
+    if (overlay.chromaKeyGreen && overlay.type == EditorOverlayType.video) {
+      child = ColorFiltered(
+        colorFilter: const ColorFilter.matrix([
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1.5,
+          -1.2,
+          1.5,
+          0,
+          0,
+        ]),
+        child: child,
+      );
+    }
     child = switch (overlay.mask) {
       OverlayMask.none => child,
       OverlayMask.rounded =>

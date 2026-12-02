@@ -141,6 +141,7 @@ Map<String, dynamic> _overlay(EditorOverlay overlay) => {
           }
       ],
       'mask': overlay.mask.name,
+      'chromaKeyGreen': overlay.chromaKeyGreen,
     };
 
 EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
@@ -174,6 +175,7 @@ EditorOverlay _overlayFromJson(Map<String, dynamic> j) {
       (value) => value.name == j['mask'],
       orElse: () => OverlayMask.none,
     ),
+    chromaKeyGreen: j['chromaKeyGreen'] as bool? ?? false,
   );
 }
 

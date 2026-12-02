@@ -1700,6 +1700,18 @@ class _EditPanel extends StatelessWidget {
           ],
         ),
       ],
+      if (o.type == EditorOverlayType.video)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Remove green background',
+              style: TextStyle(fontSize: 11)),
+          subtitle: const Text('Realtime chroma key; preview matches export',
+              style: TextStyle(fontSize: 9)),
+          value: o.chromaKeyGreen,
+          onChanged: (value) =>
+              controller.updateSelectedOverlay(chromaKeyGreen: value),
+        ),
       if (total > Duration.zero) ...[
         _slider(
           'Start ${_sec(o.start)}s',

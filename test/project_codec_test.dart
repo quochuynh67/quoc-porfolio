@@ -32,6 +32,7 @@ void main() {
           start: const Duration(seconds: 1),
           duration: const Duration(seconds: 2),
           video: Uint8List.fromList([4, 5]),
+          chromaKeyGreen: true,
           keyframes: const [
             OverlayKeyframe(
               time: Duration(seconds: 1),
@@ -61,6 +62,7 @@ void main() {
     expect(restored.clips.single.shaderId, 'crosswarp');
     expect(restored.clips.single.speed, 1.5);
     expect(restored.overlays.single.video, [4, 5]);
+    expect(restored.overlays.single.chromaKeyGreen, isTrue);
     expect(restored.overlays.single.keyframes.single.position,
         const Offset(.8, .2));
     expect(restored.audioTracks.single.bytes, [6, 7]);

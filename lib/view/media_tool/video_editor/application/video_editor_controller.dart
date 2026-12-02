@@ -393,6 +393,7 @@ class VideoEditorController extends ChangeNotifier {
     OverlayExit? exit,
     OverlayLoop? loop,
     OverlayMask? mask,
+    bool? chromaKeyGreen,
   }) {
     final id = _selectedOverlayId;
     if (id == null) return;
@@ -411,6 +412,7 @@ class VideoEditorController extends ChangeNotifier {
                   exit: exit,
                   loop: loop,
                   mask: mask,
+                  chromaKeyGreen: chromaKeyGreen,
                 )
               : item)
           .toList(),

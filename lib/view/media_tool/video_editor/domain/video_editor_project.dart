@@ -401,6 +401,7 @@ class EditorOverlay {
     this.video,
     this.keyframes = const [],
     this.mask = OverlayMask.none,
+    this.chromaKeyGreen = false,
   });
 
   final String id;
@@ -425,6 +426,7 @@ class EditorOverlay {
   final Uint8List? video;
   final List<OverlayKeyframe> keyframes;
   final OverlayMask mask;
+  final bool chromaKeyGreen;
 
   Duration get end => start + duration;
 
@@ -441,6 +443,7 @@ class EditorOverlay {
     OverlayLoop? loop,
     List<OverlayKeyframe>? keyframes,
     OverlayMask? mask,
+    bool? chromaKeyGreen,
   }) {
     return EditorOverlay(
       id: id,
@@ -459,6 +462,7 @@ class EditorOverlay {
       video: video,
       keyframes: keyframes ?? this.keyframes,
       mask: mask ?? this.mask,
+      chromaKeyGreen: chromaKeyGreen ?? this.chromaKeyGreen,
     );
   }
 }
