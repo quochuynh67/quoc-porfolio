@@ -183,6 +183,8 @@ void main() {
           fadeIn: Duration(milliseconds: 300),
           fadeOut: Duration(milliseconds: 400),
           autoDuck: true,
+          voiceCleanup: true,
+          normalizeLoudness: true,
         )
       ],
     );

@@ -386,6 +386,28 @@ class _MediaPanel extends StatelessWidget {
                   onChanged: (v) =>
                       controller.updateAudioTrack(track.id, autoDuck: v),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Voice cleanup',
+                      style: TextStyle(fontSize: 11)),
+                  subtitle: const Text('Reduce noise and rumble locally',
+                      style: TextStyle(fontSize: 9)),
+                  value: track.voiceCleanup,
+                  onChanged: (v) =>
+                      controller.updateAudioTrack(track.id, voiceCleanup: v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Normalize to −16 LUFS',
+                      style: TextStyle(fontSize: 11)),
+                  subtitle: const Text('Consistent web and podcast loudness',
+                      style: TextStyle(fontSize: 9)),
+                  value: track.normalizeLoudness,
+                  onChanged: (v) => controller.updateAudioTrack(track.id,
+                      normalizeLoudness: v),
+                ),
               ],
             ),
         ],

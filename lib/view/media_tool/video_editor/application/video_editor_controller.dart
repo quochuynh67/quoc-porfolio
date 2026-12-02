@@ -635,6 +635,8 @@ class VideoEditorController extends ChangeNotifier {
     Duration? fadeOut,
     bool? autoDuck,
     double? duckLevel,
+    bool? voiceCleanup,
+    bool? normalizeLoudness,
   }) {
     _commit(
       _project.copyWith(
@@ -645,6 +647,8 @@ class VideoEditorController extends ChangeNotifier {
                     fadeOut: fadeOut,
                     autoDuck: autoDuck,
                     duckLevel: duckLevel,
+                    voiceCleanup: voiceCleanup,
+                    normalizeLoudness: normalizeLoudness,
                   )
                 : t)
             .toList(),

@@ -474,6 +474,8 @@ class EditorAudioTrack {
     this.fadeOut = Duration.zero,
     this.autoDuck = false,
     this.duckLevel = .28,
+    this.voiceCleanup = false,
+    this.normalizeLoudness = false,
   });
 
   final String id;
@@ -484,6 +486,8 @@ class EditorAudioTrack {
   final Duration fadeOut;
   final bool autoDuck;
   final double duckLevel;
+  final bool voiceCleanup;
+  final bool normalizeLoudness;
 
   EditorAudioTrack copyWith({
     double? volume,
@@ -491,6 +495,8 @@ class EditorAudioTrack {
     Duration? fadeOut,
     bool? autoDuck,
     double? duckLevel,
+    bool? voiceCleanup,
+    bool? normalizeLoudness,
   }) =>
       EditorAudioTrack(
         id: id,
@@ -501,6 +507,8 @@ class EditorAudioTrack {
         fadeOut: fadeOut ?? this.fadeOut,
         autoDuck: autoDuck ?? this.autoDuck,
         duckLevel: duckLevel ?? this.duckLevel,
+        voiceCleanup: voiceCleanup ?? this.voiceCleanup,
+        normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
       );
 }
 

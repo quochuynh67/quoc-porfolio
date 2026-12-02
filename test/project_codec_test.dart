@@ -47,6 +47,8 @@ void main() {
           id: 'music',
           name: 'music.mp3',
           bytes: Uint8List.fromList([6, 7]),
+          voiceCleanup: true,
+          normalizeLoudness: true,
         ),
       ],
     );
@@ -62,5 +64,7 @@ void main() {
     expect(restored.overlays.single.keyframes.single.position,
         const Offset(.8, .2));
     expect(restored.audioTracks.single.bytes, [6, 7]);
+    expect(restored.audioTracks.single.voiceCleanup, isTrue);
+    expect(restored.audioTracks.single.normalizeLoudness, isTrue);
   });
 }

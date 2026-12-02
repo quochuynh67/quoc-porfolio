@@ -586,6 +586,12 @@ ExportPlan buildExportPlan(ExportRequest r) {
           'atrim=duration=${sec(total)}',
           'asetpts=PTS-STARTPTS',
           'volume=${track.volume.toStringAsFixed(3)}',
+          if (track.voiceCleanup) ...[
+            'highpass=f=80',
+            'lowpass=f=12000',
+            'afftdn=nf=-25',
+          ],
+          if (track.normalizeLoudness) 'loudnorm=I=-16:LRA=11:TP=-1.5',
           if (track.fadeIn > Duration.zero)
             'afade=t=in:st=0:d=${sec(track.fadeIn)}',
           if (track.fadeOut > Duration.zero)
