@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../screen/widget/media_ui.dart';
+import '../application/timeline_lanes.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/video_editor_project.dart';
 import '../platform/audio_waveform.dart';
@@ -14,8 +15,12 @@ const _labelWidth = 64.0;
 const _rulerHeight = 24.0;
 const _videoHeight = 56.0;
 const _overlayHeight = 30.0;
+const _laneGap = 4.0;
 const _audioHeight = 34.0;
 const _gap = 6.0;
+
+double _laneTrackHeight(int lanes) =>
+    lanes * _overlayHeight + math.max(0, lanes - 1) * _laneGap;
 
 /// Proportional multi-track timeline: widths and offsets follow real time.
 class EditorTimeline extends StatefulWidget {
@@ -97,6 +102,7 @@ class _EditorTimelineState extends State<EditorTimeline> {
       listenable: _editor.frameListenable,
       builder: (context, _) {
         final project = _editor.project;
+        final laneLayout = packOverlayLanes(project.overlays);
         final selectedAny =
             _editor.selectedClip != null || _editor.selectedOverlay != null;
         return Container(
@@ -161,7 +167,7 @@ class _EditorTimelineState extends State<EditorTimeline> {
                         child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _TrackLabels(),
+                        _TrackLabels(layout: laneLayout),
                         SizedBox(
                           width: available,
                           // Mouse wheel scrolls the tracks sideways and a mouse
@@ -201,6 +207,7 @@ class _EditorTimelineState extends State<EditorTimeline> {
                                     editor: _editor,
                                     pps: _pps,
                                     width: contentWidth,
+                                    laneLayout: laneLayout,
                                     onTransitionTap: widget.onTransitionTap,
                                   ),
                                 ),
@@ -222,7 +229,9 @@ class _EditorTimelineState extends State<EditorTimeline> {
 }
 
 class _TrackLabels extends StatelessWidget {
-  const _TrackLabels();
+  const _TrackLabels({required this.layout});
+
+  final OverlayLaneLayout layout;
 
   Widget _label(IconData icon, String text, double height) => SizedBox(
         height: height,
@@ -243,6 +252,8 @@ class _TrackLabels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textHeight = _laneTrackHeight(layout.textLaneCount);
+    final stickerHeight = _laneTrackHeight(layout.stickerLaneCount);
     return SizedBox(
       width: _labelWidth,
       child: Column(
@@ -250,9 +261,19 @@ class _TrackLabels extends StatelessWidget {
           const SizedBox(height: _rulerHeight + _gap),
           _label(Icons.videocam_outlined, 'Video', _videoHeight),
           const SizedBox(height: _gap),
-          _label(Icons.title_rounded, 'Text', _overlayHeight),
+          _label(
+              Icons.title_rounded,
+              layout.textLaneCount > 1
+                  ? 'Text ×${layout.textLaneCount}'
+                  : 'Text',
+              textHeight),
           const SizedBox(height: _gap),
-          _label(Icons.emoji_emotions_outlined, 'Sticker', _overlayHeight),
+          _label(
+              Icons.emoji_emotions_outlined,
+              layout.stickerLaneCount > 1
+                  ? 'Sticker ×${layout.stickerLaneCount}'
+                  : 'Sticker',
+              stickerHeight),
           const SizedBox(height: _gap),
           _label(Icons.music_note_rounded, 'Music', _audioHeight),
         ],
@@ -266,12 +287,14 @@ class _TrackArea extends StatelessWidget {
     required this.editor,
     required this.pps,
     required this.width,
+    required this.laneLayout,
     required this.onTransitionTap,
   });
 
   final VideoEditorController editor;
   final double pps;
   final double width;
+  final OverlayLaneLayout laneLayout;
   final VoidCallback onTransitionTap;
 
   double _x(Duration d) => d.inMilliseconds / 1000 * pps;
@@ -285,9 +308,11 @@ class _TrackArea extends StatelessWidget {
     final project = editor.project;
     const videoTop = _rulerHeight + _gap;
     const textTop = videoTop + _videoHeight + _gap;
-    const stickerTop = textTop + _overlayHeight + _gap;
-    const audioTop = stickerTop + _overlayHeight + _gap;
-    const totalHeight = audioTop + _audioHeight;
+    final textHeight = _laneTrackHeight(laneLayout.textLaneCount);
+    final stickerTop = textTop + textHeight + _gap;
+    final stickerHeight = _laneTrackHeight(laneLayout.stickerLaneCount);
+    final audioTop = stickerTop + stickerHeight + _gap;
+    final totalHeight = audioTop + _audioHeight;
     final total = project.duration;
 
     return SizedBox(
@@ -352,25 +377,36 @@ class _TrackArea extends StatelessWidget {
               ),
             ),
           // Text + sticker tracks
-          Positioned(
-            left: 0,
-            top: textTop,
-            width: width,
-            height: _overlayHeight,
-            child: const _EmptyTrack(label: '', faint: true),
-          ),
-          Positioned(
-            left: 0,
-            top: stickerTop,
-            width: width,
-            height: _overlayHeight,
-            child: const _EmptyTrack(label: '', faint: true),
-          ),
-          for (final item in project.overlays)
+          for (var lane = 0; lane < laneLayout.textLaneCount; lane++)
+            Positioned(
+              left: 0,
+              top: textTop + lane * (_overlayHeight + _laneGap),
+              width: width,
+              height: _overlayHeight,
+              child: const _EmptyTrack(label: '', faint: true),
+            ),
+          for (var lane = 0; lane < laneLayout.stickerLaneCount; lane++)
+            Positioned(
+              left: 0,
+              top: stickerTop + lane * (_overlayHeight + _laneGap),
+              width: width,
+              height: _overlayHeight,
+              child: const _EmptyTrack(label: '', faint: true),
+            ),
+          // Paint the selected overlay last. Every overlapping item gets its
+          // own lane, so equal start times remain independently selectable.
+          for (final item in [
+            for (final overlay in project.overlays)
+              if (overlay.id != editor.selectedOverlayId) overlay,
+            for (final overlay in project.overlays)
+              if (overlay.id == editor.selectedOverlayId) overlay,
+          ])
             Positioned(
               key: ValueKey('ov-${item.id}'),
               left: _x(item.start),
-              top: item.type == EditorOverlayType.text ? textTop : stickerTop,
+              top:
+                  (item.type == EditorOverlayType.text ? textTop : stickerTop) +
+                      laneLayout.laneOf(item) * (_overlayHeight + _laneGap),
               width: math.max(28, _x(item.duration)),
               height: _overlayHeight,
               child: _OverlayBlock(
@@ -697,11 +733,27 @@ class _OverlayBlock extends StatelessWidget {
               width: 1.5,
             ),
           ),
-          child: Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            style: const TextStyle(fontSize: 11, color: Colors.white),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                if (box.maxWidth >= 54) ...[
+                  Icon(
+                    isText ? Icons.title_rounded : Icons.layers_rounded,
+                    size: 13,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

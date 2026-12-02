@@ -211,6 +211,72 @@ void visibilityTests() {
 }
 
 void timelineDragTests() {
+  testWidgets('overlapping stickers render on separate selectable lanes',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 520);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = VideoEditorController()
+      ..restoreProject(VideoEditorProject(
+        clips: [
+          EditorClip(
+            id: 'clip',
+            name: 'base.png',
+            type: EditorAssetType.image,
+            bytes: _png,
+            duration: const Duration(seconds: 5),
+          ),
+        ],
+        overlays: const [
+          EditorOverlay(
+            id: 's1',
+            type: EditorOverlayType.sticker,
+            label: 'Sticker one',
+            start: Duration.zero,
+            duration: Duration(seconds: 3),
+          ),
+          EditorOverlay(
+            id: 's2',
+            type: EditorOverlayType.sticker,
+            label: 'Sticker two',
+            start: Duration.zero,
+            duration: Duration(seconds: 3),
+          ),
+          EditorOverlay(
+            id: 's3',
+            type: EditorOverlayType.sticker,
+            label: 'Sticker three',
+            start: Duration.zero,
+            duration: Duration(seconds: 3),
+          ),
+        ],
+      ));
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(),
+      home: Scaffold(
+        body: SizedBox(
+          height: 420,
+          child: EditorTimeline(
+            controller: controller,
+            onTransitionTap: () {},
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    final blocks = [
+      find.text('Sticker one'),
+      find.text('Sticker two'),
+      find.text('Sticker three'),
+    ];
+    final centers = blocks.map(tester.getCenter).toList();
+    expect(centers.map((point) => point.dy).toSet(), hasLength(3));
+    await tester.tap(blocks[1]);
+    await tester.pump();
+    expect(controller.selectedOverlayId, 's2');
+  });
+
   testWidgets('dragging an overlay block moves it; its right edge resizes it',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
