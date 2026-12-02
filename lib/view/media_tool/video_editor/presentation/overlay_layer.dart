@@ -20,6 +20,7 @@ class OverlayLayer extends StatelessWidget {
     required this.playing,
     this.selected = false,
     this.videoFrame,
+    this.stickerFrame,
     this.staticSticker = false,
     this.onTap,
     this.onDrag,
@@ -37,6 +38,9 @@ class OverlayLayer extends StatelessWidget {
   /// Current frame of a video overlay.
   final ui.Image? videoFrame;
 
+  /// Deterministic decoded frame used while exporting an animated emoji.
+  final ui.Image? stickerFrame;
+
   /// Use the static Twemoji image (deterministic, for export).
   final bool staticSticker;
   final VoidCallback? onTap;
@@ -45,6 +49,18 @@ class OverlayLayer extends StatelessWidget {
   Widget _content(MotionFrame m, Duration local) {
     switch (overlay.type) {
       case EditorOverlayType.sticker:
+        if (stickerFrame != null) {
+          final size = 76 * unit;
+          return SizedBox(
+            width: size,
+            height: size,
+            child: RawImage(
+              image: stickerFrame,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
+          );
+        }
         if (staticSticker) {
           final size = 76 * unit;
           return SizedBox(

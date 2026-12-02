@@ -1,10 +1,11 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../application/export_plan.dart';
+import '../domain/editor_catalog.dart';
 import '../domain/video_editor_project.dart';
 import '../platform/video_source.dart';
 import 'editor_transitions.dart';
@@ -43,7 +44,9 @@ Future<Uint8List> imageToPng(Uint8List bytes) async {
   return data!.buffer.asUint8List();
 }
 
-bool _isAnimated(EditorOverlay o) =>
+@visibleForTesting
+bool overlayNeedsFrameSequence(EditorOverlay o) =>
+    o.type == EditorOverlayType.sticker ||
     o.type == EditorOverlayType.sprite ||
     o.type == EditorOverlayType.particles ||
     o.type == EditorOverlayType.video ||
@@ -51,7 +54,8 @@ bool _isAnimated(EditorOverlay o) =>
     o.exit != OverlayExit.none ||
     o.loop != OverlayLoop.none;
 
-int _frameCount(Duration length) =>
+@visibleForTesting
+int overlayExportFrameCount(Duration length) =>
     (length.inMilliseconds * overlayFps / 1000).ceil().clamp(2, _maxFrames) + 1;
 
 /// Renders every overlay (text, stickers, sprites, particles, video overlays)
@@ -72,18 +76,22 @@ Future<Map<String, OverlaySequence>> renderSequences(
   // Work list so progress is meaningful.
   final jobs = <_Job>[];
   for (final o in project.overlays) {
-    jobs.add(_Job.overlay(o, _isAnimated(o) ? _frameCount(o.duration) : 1));
+    jobs.add(_Job.overlay(
+      o,
+      overlayNeedsFrameSequence(o) ? overlayExportFrameCount(o.duration) : 1,
+    ));
   }
   final clips = project.clips;
   for (var i = 1; i < clips.length; i++) {
     final c = clips[i];
     final window = transitionWindowFor(clips, i);
     if (c.transition != EditorTransition.none && window > Duration.zero) {
-      jobs.add(_Job.transition(i, window, _frameCount(window)));
+      jobs.add(_Job.transition(i, window, overlayExportFrameCount(window)));
     }
     if (c.transition == EditorTransition.fx && c.fx?.sprite != null) {
       if (window > Duration.zero) {
-        jobs.add(_Job.fx(i, c.fx!.sprite!, window, _frameCount(window)));
+        jobs.add(
+            _Job.fx(i, c.fx!.sprite!, window, overlayExportFrameCount(window)));
       }
     }
   }
@@ -249,6 +257,13 @@ Future<Map<String, OverlaySequence>> renderSequences(
       }
 
       VideoSource? source;
+      _StickerFrames? stickerFrames;
+      if (o.type == EditorOverlayType.sticker) {
+        stickerFrames = await _loadStickerFrames(
+          EditorSticker(o.label, '').animatedUrl,
+          targetWidth: (76 * unit * pixelRatio).round().clamp(64, 320),
+        );
+      }
       if (o.type == EditorOverlayType.video && o.video != null) {
         source = VideoSource.create(o.video!);
         try {
@@ -275,14 +290,18 @@ Future<Map<String, OverlaySequence>> renderSequences(
               .seekTo(Duration(microseconds: dur == 0 ? 0 : local % dur));
           frame = await source.grabFrame(force: true);
         }
-        content.value = OverlayLayer(
-          overlay: o,
-          canvas: canvas,
-          unit: unit,
-          position: position,
-          playing: animated,
-          videoFrame: frame,
-          staticSticker: true,
+        content.value = KeyedSubtree(
+          key: ValueKey('overlay-${o.id}-$k'),
+          child: OverlayLayer(
+            overlay: o,
+            canvas: canvas,
+            unit: unit,
+            position: position,
+            playing: animated,
+            videoFrame: frame,
+            stickerFrame: stickerFrames?.at(position - o.start),
+            staticSticker: stickerFrames == null,
+          ),
         );
         frames.add(await capture(settle: k == 0));
         frame?.dispose();
@@ -291,6 +310,7 @@ Future<Map<String, OverlaySequence>> renderSequences(
         await _yieldToBrowser();
       }
       source?.dispose();
+      stickerFrames?.dispose();
       if (frames.isNotEmpty && !isCancelled()) {
         result[o.id] = OverlaySequence(frames, overlayFps);
       }
@@ -306,6 +326,60 @@ Future<Map<String, OverlaySequence>> renderSequences(
     }
   }
   return result;
+}
+
+class _StickerFrames {
+  _StickerFrames(this.images, this.ends, this.total);
+
+  final List<ui.Image> images;
+  final List<Duration> ends;
+  final Duration total;
+
+  ui.Image at(Duration local) {
+    if (images.length == 1 || total <= Duration.zero) return images.first;
+    final micros = local.inMicroseconds.remainder(total.inMicroseconds);
+    final time = Duration(microseconds: micros);
+    final index = ends.indexWhere((end) => time < end);
+    return images[index < 0 ? images.length - 1 : index];
+  }
+
+  void dispose() {
+    for (final image in images) {
+      image.dispose();
+    }
+  }
+}
+
+Future<_StickerFrames?> _loadStickerFrames(
+  String url, {
+  required int targetWidth,
+}) async {
+  ui.Codec? codec;
+  try {
+    final data = await NetworkAssetBundle(Uri.parse(url)).load(url);
+    codec = await ui.instantiateImageCodec(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      targetWidth: targetWidth,
+    );
+    final count = codec.frameCount.clamp(1, 180);
+    final images = <ui.Image>[];
+    final ends = <Duration>[];
+    var elapsed = Duration.zero;
+    for (var i = 0; i < count; i++) {
+      final frame = await codec.getNextFrame();
+      final duration = frame.duration <= Duration.zero
+          ? const Duration(milliseconds: 80)
+          : frame.duration;
+      elapsed += duration;
+      images.add(frame.image);
+      ends.add(elapsed);
+    }
+    return _StickerFrames(images, ends, elapsed);
+  } catch (_) {
+    return null;
+  } finally {
+    codec?.dispose();
+  }
 }
 
 class _Job {
