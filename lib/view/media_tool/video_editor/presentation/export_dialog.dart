@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../application/export_plan.dart';
 import '../application/project_preflight.dart';
+import '../application/render_policy.dart';
 import '../domain/video_editor_project.dart';
 import '../platform/editor_exporter.dart';
 import 'export_prep.dart';
@@ -926,6 +927,42 @@ class _ExportDialogState extends State<ExportDialog> {
                 color: Color(0xFFCBD5E1), fontSize: 11, height: 1.4),
           ),
           const SizedBox(height: 8),
+          for (final route in const RenderPolicy().routes(report))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    route.engine == RenderEngine.localWasm
+                        ? Icons.computer_rounded
+                        : Icons.cloud_queue_rounded,
+                    size: 15,
+                    color: route.available
+                        ? const Color(0xFF67E8F9)
+                        : const Color(0xFF64748B),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: '${route.label}. ',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(text: route.reason),
+                      ]),
+                      style: const TextStyle(
+                        color: Color(0xFFCBD5E1),
+                        fontSize: 10.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 2),
           for (final issue in report.issues)
             Padding(
               padding: const EdgeInsets.only(top: 6),

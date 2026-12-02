@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../screen/widget/media_ui.dart';
 import '../application/template_store.dart';
+import '../application/template_share.dart';
 import '../application/video_breakdown_service.dart';
 import '../application/smart_edit_advisor.dart';
 import '../application/video_editor_controller.dart';
@@ -1392,6 +1393,23 @@ class _TemplatePanel extends StatelessWidget {
                     );
                   },
                   child: const Text('Apply'),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: templateShareUrl(t)),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Private-media-free template link copied'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.link_rounded, size: 16),
+                  label: const Text('Share link'),
                 ),
                 if (!t.builtin) ...[
                   TextButton(

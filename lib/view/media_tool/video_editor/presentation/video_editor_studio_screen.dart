@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../screen/widget/media_ui.dart';
 import '../application/template_store.dart';
+import '../application/template_share.dart';
 import '../application/caption_parser.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/editor_template.dart';
@@ -70,12 +71,23 @@ class _VideoEditorStudioScreenState extends State<VideoEditorStudioScreen> {
     super.initState();
     _ownsStore = widget.store == null;
     _store = widget.store ?? TemplateStore();
+    _importTemplateFromLink();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? VideoEditorController();
     _draftStore = DraftStore();
     _controller.addListener(_onControllerChanged);
     _syncPlaybackClock();
     unawaited(_restoreDraft());
+  }
+
+  void _importTemplateFromLink() {
+    if (!_ownsStore) return;
+    final template = templateFromShareUri(Uri.base);
+    if (template == null) return;
+    _store.importJson(template.encode());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showMessage('Shared template added to your library.');
+    });
   }
 
   @override
