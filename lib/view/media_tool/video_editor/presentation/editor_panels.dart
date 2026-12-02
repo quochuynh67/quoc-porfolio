@@ -7,11 +7,13 @@ import '../application/template_store.dart';
 import '../application/template_share.dart';
 import '../application/video_breakdown_service.dart';
 import '../application/smart_edit_advisor.dart';
+import '../application/audio_insights.dart';
 import '../application/video_editor_controller.dart';
 import '../domain/editor_catalog.dart';
 import '../domain/editor_template.dart';
 import '../domain/video_editor_project.dart';
 import '../domain/shader_catalog.dart';
+import '../platform/audio_waveform.dart';
 import 'editor_transitions.dart';
 import 'shader_browser.dart';
 import 'editor_visuals.dart';
@@ -1804,9 +1806,35 @@ class _EditPanel extends StatelessWidget {
 
 // --------------------------------------------------------------- analyze
 
-class _AnalyzePanel extends StatelessWidget {
+class _AnalyzePanel extends StatefulWidget {
   const _AnalyzePanel({required this.controller});
   final VideoEditorController controller;
+
+  @override
+  State<_AnalyzePanel> createState() => _AnalyzePanelState();
+}
+
+class _AnalyzePanelState extends State<_AnalyzePanel> {
+  AudioInsights? _audio;
+  bool _analyzing = false;
+
+  VideoEditorController get controller => widget.controller;
+
+  Future<void> _analyzeAudio() async {
+    final tracks = controller.project.audioTracks;
+    if (tracks.isEmpty || _analyzing) return;
+    setState(() => _analyzing = true);
+    try {
+      final bins = await AudioWaveform().extract(tracks.first.bytes, bins: 480);
+      if (!mounted) return;
+      setState(() {
+        _audio = analyzeWaveform(bins, controller.project.duration);
+        _analyzing = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _analyzing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1871,6 +1899,52 @@ class _AnalyzePanel extends StatelessWidget {
                 ),
               ),
             ),
+        const SizedBox(height: 18),
+        _PanelTitle(
+          'Beat & silence detection',
+          trailing: FilledButton.tonalIcon(
+            onPressed: controller.project.audioTracks.isEmpty || _analyzing
+                ? null
+                : _analyzeAudio,
+            icon: _analyzing
+                ? const SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.graphic_eq_rounded, size: 16),
+            label: Text(_analyzing ? 'Analyzing' : 'Analyze',
+                style: const TextStyle(fontSize: 11)),
+          ),
+        ),
+        if (controller.project.audioTracks.isEmpty)
+          const _HintBox(
+            icon: Icons.music_off_rounded,
+            text: 'Add an audio track to detect beats and quiet ranges.',
+          )
+        else if (_audio == null)
+          const Text(
+            'Runs locally with Web Audio. Suggested timestamps help place cuts and transitions.',
+            style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
+          )
+        else ...[
+          Text(
+            '${_audio!.beats.length} beat onsets · ${_audio!.silences.length} quiet ranges',
+            style: const TextStyle(color: Colors.cyanAccent, fontSize: 12),
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            'Beats: ${_audio!.beats.take(16).map(_sec).join(', ')}'
+            '${_audio!.beats.length > 16 ? '…' : ''}',
+            style: const TextStyle(color: Colors.white54, fontSize: 10.5),
+          ),
+          if (_audio!.silences.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              'Quiet: ${_audio!.silences.take(8).map((r) => '${_sec(r.start)}–${_sec(r.end)}s').join(', ')}',
+              style: const TextStyle(color: Colors.white54, fontSize: 10.5),
+            ),
+          ],
+        ],
         const SizedBox(height: 18),
         _PanelTitle(
           'Project breakdown',
