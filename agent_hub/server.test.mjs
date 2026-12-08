@@ -49,6 +49,12 @@ test('API requires token, blocks other origins, and validates send targets', asy
     const pair = await fetch(`${base}/api/local-pair`, { headers: { Origin: 'https://portfolio.example' } });
     assert.equal(pair.status, 200);
     assert.equal((await pair.json()).token, token);
+    const privateNetwork = await fetch(`${base}/api/local-pair`, {
+      method: 'OPTIONS', headers: { Origin: 'https://portfolio.example',
+        'Access-Control-Request-Private-Network': 'true' },
+    });
+    assert.equal(privateNetwork.status, 204);
+    assert.equal(privateNetwork.headers.get('access-control-allow-private-network'), 'true');
     const snapshot = await fetch(`${base}/api/snapshot`, { headers });
     assert.equal(snapshot.status, 200);
     assert.deepEqual((await snapshot.json()).issues, []);

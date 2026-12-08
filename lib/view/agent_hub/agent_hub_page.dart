@@ -71,9 +71,6 @@ class _AgentHubPageState extends State<AgentHubPage> {
   static const _muted = Color(0xff9facbf);
   static const _accent = Color(0xff64e5c2);
 
-  bool get _isLocalPage =>
-      Uri.base.host == '127.0.0.1' || Uri.base.host == 'localhost';
-
   @override
   void initState() {
     super.initState();
@@ -130,8 +127,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
       {Map<String, dynamic>? data,
       Duration timeout = const Duration(seconds: 25)}) async {
     final base = Uri.tryParse(_endpoint.text.trim());
-    final localHttp = _isLocalPage &&
-        base?.scheme == 'http' &&
+    final localHttp = base?.scheme == 'http' &&
         (base?.host == '127.0.0.1' || base?.host == 'localhost');
     if (base == null ||
         (base.scheme != 'https' && !localHttp) ||
@@ -226,7 +222,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'Chưa tìm thấy host local. Chạy: node agent_hub/start_local.mjs trong thư mục dự án.');
+            'Chưa kết nối được Agent Hub trên máy đang mở Chrome. Trên máy đó, mở Terminal trong thư mục dự án, chạy flutter build web rồi node agent_hub/start_local.mjs. Nếu host ở máy khác, dùng URL HTTPS.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1580,12 +1576,10 @@ class _AgentHubPageState extends State<AgentHubPage> {
                                   onPressed: _busy ? null : () => _refresh(),
                                   icon: const Icon(Icons.sync, size: 16),
                                   label: const Text('Kết nối / làm mới')),
-                              if (_isLocalPage)
-                                OutlinedButton.icon(
-                                    onPressed: _busy ? null : _connectLocal,
-                                    icon: const Icon(Icons.computer, size: 16),
-                                    label: const Text(
-                                        'Kết nối host trên máy này')),
+                              OutlinedButton.icon(
+                                  onPressed: _busy ? null : _connectLocal,
+                                  icon: const Icon(Icons.computer, size: 16),
+                                  label: const Text('Kết nối máy này')),
                             ]),
                             const SizedBox(height: 10),
                             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1880,44 +1874,56 @@ class _AgentHubPageState extends State<AgentHubPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                       _heading('Kết nối riêng tư', 'Máy host của bạn'),
+                      const SizedBox(height: 8),
+                      const Text('Trang web là bảng điều khiển. AI và công cụ làm việc chạy trên máy host.',
+                          style: TextStyle(color: _muted, fontSize: 13)),
                       const SizedBox(height: 16),
-                      if (compact) ...[
-                        _input(_endpoint, 'https://agent.example.com',
-                            'URL HTTPS'),
-                        const SizedBox(height: 10),
-                        _input(_token, 'Access token', 'Token', secret: true),
-                      ] else
-                        Row(children: [
-                          Expanded(
-                              flex: 2,
-                              child: _input(_endpoint,
-                                  'https://agent.example.com', 'URL HTTPS')),
-                          const SizedBox(width: 12),
-                          Expanded(
-                              child: _input(_token, 'Access token', 'Token',
-                                  secret: true)),
-                        ]),
-                      const SizedBox(height: 12),
+                      const Text('1. Agent Hub chạy trên máy đang mở Chrome',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
+                          onPressed: _busy ? null : _connectLocal,
+                          icon: const Icon(Icons.computer, size: 17),
+                          label: const Text('Kết nối máy này')),
+                      const SizedBox(height: 6),
+                      const Text('Không cần nhập URL hoặc token. Nếu host chưa chạy, trang sẽ hiện bước cần làm.',
+                          style: TextStyle(color: _muted, fontSize: 12)),
+                      const SizedBox(height: 16),
+                      ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: EdgeInsets.zero,
+                          title: const Text('2. Agent Hub chạy trên máy khác',
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          subtitle: const Text('Nhập URL HTTPS và token của host',
+                              style: TextStyle(color: _muted, fontSize: 12)),
+                          children: [
+                            if (compact) ...[
+                              _input(_endpoint, 'https://agent.example.com', 'URL HTTPS của host'),
+                              const SizedBox(height: 10),
+                              _input(_token, 'Access token', 'Token', secret: true),
+                            ] else Row(children: [
+                              Expanded(flex: 2, child: _input(_endpoint,
+                                  'https://agent.example.com', 'URL HTTPS của host')),
+                              const SizedBox(width: 12),
+                              Expanded(child: _input(_token, 'Access token',
+                                  'Token', secret: true)),
+                            ]),
+                            const SizedBox(height: 10),
+                            FilledButton.icon(onPressed: _busy ? null : () => _refresh(),
+                                icon: const Icon(Icons.sync, size: 17),
+                                label: const Text('Kết nối host HTTPS')),
+                          ]),
+                      const SizedBox(height: 10),
                       Wrap(
                           spacing: 12,
                           runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            FilledButton.icon(
-                                onPressed: _busy ? null : () => _refresh(),
-                                icon: const Icon(Icons.sync, size: 17),
-                                label: const Text('Kết nối / làm mới')),
                             OutlinedButton.icon(
                                 onPressed: _busy ? null : _showDemo,
                                 icon: const Icon(Icons.visibility_outlined,
                                     size: 17),
                                 label: const Text('Xem demo')),
-                            if (_isLocalPage)
-                              OutlinedButton.icon(
-                                  onPressed: _busy ? null : _connectLocal,
-                                  icon: const Icon(Icons.computer, size: 17),
-                                  label:
-                                      const Text('Kết nối host trên máy này')),
                             const Text(
                                 'Token chỉ lưu trong phiên trình duyệt này.',
                                 style: TextStyle(color: _muted, fontSize: 12)),

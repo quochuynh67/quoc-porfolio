@@ -1478,6 +1478,9 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.headers['access-control-request-private-network'] === 'true') {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
   }
   if (req.method === 'OPTIONS') return respond(res, origins.has(origin) ? 204 : 403, {});
   if (origin && !origins.has(origin)) return respond(res, 403, { error: 'Origin is not allowed' });
