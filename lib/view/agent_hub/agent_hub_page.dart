@@ -89,7 +89,9 @@ class _AgentHubPageState extends State<AgentHubPage> {
     }
     _endpoint.text = html.window.sessionStorage['agentHubEndpoint'] ?? '';
     _token.text = html.window.sessionStorage['agentHubToken'] ?? '';
-    if (_endpoint.text.isNotEmpty && _token.text.isNotEmpty) {
+    if (Uri.base.queryParameters['connectLocal'] == '1') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _connectLocal());
+    } else if (_endpoint.text.isNotEmpty && _token.text.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
     }
     _poller = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -207,6 +209,10 @@ class _AgentHubPageState extends State<AgentHubPage> {
   }
 
   Future<void> _connectLocal() async {
+    if (Uri.base.scheme == 'https') {
+      html.window.location.assign('http://127.0.0.1:8788/agentHub?connectLocal=1');
+      return;
+    }
     setState(() => _busy = true);
     try {
       final response = await _client
@@ -1884,9 +1890,10 @@ class _AgentHubPageState extends State<AgentHubPage> {
                       FilledButton.icon(
                           onPressed: _busy ? null : _connectLocal,
                           icon: const Icon(Icons.computer, size: 17),
-                          label: const Text('Kết nối máy này')),
+                          label: Text(Uri.base.scheme == 'https'
+                              ? 'Mở Agent Hub trên máy này' : 'Kết nối máy này')),
                       const SizedBox(height: 6),
-                      const Text('Không cần nhập URL hoặc token. Nếu host chưa chạy, trang sẽ hiện bước cần làm.',
+                      const Text('Mở địa chỉ local và tự kết nối, không cần nhập URL hoặc token. Máy này phải đang chạy Agent Hub; nếu chưa, chạy flutter build web và node agent_hub/start_local.mjs trong thư mục dự án.',
                           style: TextStyle(color: _muted, fontSize: 12)),
                       const SizedBox(height: 16),
                       ExpansionTile(
