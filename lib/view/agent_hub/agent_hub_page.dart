@@ -406,6 +406,10 @@ class _AgentHubPageState extends State<AgentHubPage> {
         await _api('/api/scan', data: {});
       });
 
+  Future<void> _setScanPaused(bool paused) => _action(() async {
+        await _api('/api/scan/pause', data: {'paused': paused});
+      });
+
   Future<void> _addAnalysisSource() => _action(() async {
         final args = jsonDecode(_sourceArgs.text.trim());
         if (args is! List || args.any((item) => item is! String)) {
@@ -809,15 +813,21 @@ class _AgentHubPageState extends State<AgentHubPage> {
     final next = DateTime.tryParse('${scan['nextScanAt'] ?? ''}')?.toLocal();
     final running = scan['status'] == 'running';
     final disabled = scan['status'] == 'disabled';
+    final paused = scan['paused'] == true;
     return _panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _heading(
           'Nguồn công việc · quét định kỳ', 'Theo dõi tin được tag và báo bug',
-          trailing: OutlinedButton.icon(
-              onPressed:
-                  _busy || _demo || running || disabled ? null : _scanNow,
-              icon: const Icon(Icons.sync, size: 17),
-              label: const Text('Quét ngay'))),
+          trailing: Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+                onPressed: _busy || _demo || disabled ? null : () => _setScanPaused(!paused),
+                icon: Icon(paused ? Icons.play_arrow : Icons.pause, size: 17),
+                label: Text(paused ? 'Tiếp tục quét' : 'Tạm dừng quét')),
+            OutlinedButton.icon(
+                onPressed: _busy || _demo || running || disabled ? null : _scanNow,
+                icon: const Icon(Icons.sync, size: 17),
+                label: const Text('Quét ngay')),
+          ])),
       const SizedBox(height: 12),
       ValueListenableBuilder<DateTime>(
           valueListenable: _clock,
@@ -836,7 +846,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Icon(running ? Icons.radar : Icons.schedule,
+                    Icon(running ? Icons.radar : paused ? Icons.pause_circle_outline : Icons.schedule,
                         color: _accent, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
@@ -845,6 +855,8 @@ class _AgentHubPageState extends State<AgentHubPage> {
                                 ? 'Chưa có nguồn công việc'
                                 : running
                                     ? 'Đang quét nguồn công việc…'
+                                    : paused
+                                        ? 'Đã tạm dừng quét định kỳ'
                                     : 'Lượt quét tiếp theo sau $remaining',
                             style: const TextStyle(
                                 color: Colors.white,
@@ -857,7 +869,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
                   ]),
                   const SizedBox(height: 9),
                   LinearProgressIndicator(
-                      value: running ? null : progress,
+                      value: running ? null : paused ? 0 : progress,
                       minHeight: 4,
                       color: _accent,
                       backgroundColor: _border),
@@ -872,16 +884,16 @@ class _AgentHubPageState extends State<AgentHubPage> {
       if ((_snapshot?['larkRealtime'] as Map?)?['enabled'] == true) ...[
         Text(
             (_snapshot?['larkRealtime'] as Map?)?['connected'] == true
-                ? 'Lark realtime đang nghe tin gửi tới bot · quét dự phòng vẫn hoạt động'
-                : 'Lark realtime chưa kết nối · đang dùng quét dự phòng${(_snapshot?['larkRealtime'] as Map?)?['error'] == null ? '' : ': ${(_snapshot?['larkRealtime'] as Map?)?['error']}'}',
+                ? 'Lark realtime đang nghe tin gửi tới bot · ${paused ? 'quét dự phòng đã dừng' : 'quét dự phòng vẫn hoạt động'}'
+                : 'Lark realtime chưa kết nối · ${paused ? 'quét dự phòng đã dừng' : 'đang dùng quét dự phòng'}${(_snapshot?['larkRealtime'] as Map?)?['error'] == null ? '' : ': ${(_snapshot?['larkRealtime'] as Map?)?['error']}'}',
             style: const TextStyle(color: _muted, fontSize: 11)),
         const SizedBox(height: 8),
       ],
       if ((_snapshot?['slackRealtime'] as Map?)?['enabled'] == true) ...[
         Text(
             (_snapshot?['slackRealtime'] as Map?)?['connected'] == true
-                ? 'Slack Socket Mode đang nghe tin mới · quét dự phòng vẫn hoạt động'
-                : 'Slack Socket Mode chưa kết nối · đang dùng quét dự phòng${(_snapshot?['slackRealtime'] as Map?)?['error'] == null ? '' : ': ${(_snapshot?['slackRealtime'] as Map?)?['error']}'}',
+                ? 'Slack Socket Mode đang nghe tin mới · ${paused ? 'quét dự phòng đã dừng' : 'quét dự phòng vẫn hoạt động'}'
+                : 'Slack Socket Mode chưa kết nối · ${paused ? 'quét dự phòng đã dừng' : 'đang dùng quét dự phòng'}${(_snapshot?['slackRealtime'] as Map?)?['error'] == null ? '' : ': ${(_snapshot?['slackRealtime'] as Map?)?['error']}'}',
             style: const TextStyle(color: _muted, fontSize: 11)),
         const SizedBox(height: 8),
       ],

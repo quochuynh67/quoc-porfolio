@@ -57,6 +57,19 @@ test('API requires token, blocks other origins, and validates send targets', asy
     const snapshot = await fetch(`${base}/api/snapshot`, { headers });
     assert.equal(snapshot.status, 200);
     assert.deepEqual((await snapshot.json()).issues, []);
+    const pause = await fetch(`${base}/api/scan/pause`, {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paused: true }),
+    });
+    assert.equal(pause.status, 200);
+    assert.equal((await pause.json()).paused, true);
+    assert.equal((await (await fetch(`${base}/api/scan`, { headers })).json()).nextScanAt, null);
+    const resume = await fetch(`${base}/api/scan/pause`, {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paused: false }),
+    });
+    assert.equal(resume.status, 200);
+    assert.equal((await resume.json()).paused, false);
     const scan = await fetch(`${base}/api/workspace/scan`, {
       method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ root }),

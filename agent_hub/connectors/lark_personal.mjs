@@ -144,10 +144,10 @@ export function createPersonalLarkConnector({ run, options = {} }) {
       '--no-reactions', '--format', 'json', ...(atMe ? ['--is-at-me'] : [])], 90_000);
   }
 
-  async function listMessages() {
+  async function listMessages({ forceSearch = false } = {}) {
     const connection = await status();
     if (!connection.connected) return { items: [], testItems: [], errors: [connection.detail] };
-    if (eventConnected && (pushedMessages.size > 0 || lastResult) &&
+    if (!forceSearch && eventConnected && (pushedMessages.size > 0 || lastResult) &&
         Date.now() - lastSearchAt < searchIntervalMs) {
       return { ...(lastResult || { testItems: [], errors: [] }),
         items: [...new Map([...pushedMessages.values(),

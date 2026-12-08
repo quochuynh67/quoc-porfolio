@@ -109,10 +109,13 @@ for (const entry of jobs) {
 }
 const baselineSources = new Set(Array.isArray(savedScan.baselineSources)
   ? savedScan.baselineSources : savedScan.baselineReady ? ['lark_personal'] : []);
-let scan = { status: 'idle', lastScanAt: savedScan.lastScanAt || null,
-  nextScanAt: new Date(Date.now() + 5_000).toISOString(),
+let scan = { status: savedScan.paused === true ? 'paused' : 'idle',
+  paused: savedScan.paused === true, lastScanAt: savedScan.lastScanAt || null,
+  nextScanAt: savedScan.paused === true ? null : new Date(Date.now() + 5_000).toISOString(),
   error: null, baselineReady: savedScan.baselineReady === true };
 let scanPromise;
+let lastInbox = { items: [], testItems: [], errors: [], errorsBySource: {},
+  failedSources: [], diagnostics: {} };
 let larkRealtime = { enabled: config.larkPersonal?.eventsEnabled === true,
   connected: false, error: null };
 let slackRealtime = { enabled: config.slack?.socketMode === true,
@@ -317,6 +320,7 @@ async function saveAutomation(value) {
 
 async function saveScan() {
   await writeJsonAtomic(scanPath, { baselineReady: scan.baselineReady,
+    paused: scan.paused,
     baselineSources: [...baselineSources],
     lastScanAt: scan.lastScanAt, seen: [...seenMessages].slice(-1500) });
 }
@@ -633,7 +637,8 @@ if (!connectors.size) {
   scan.nextScanAt = null;
 }
 
-async function inbox() {
+async function inbox(allowFetch = true, forceSearch = false) {
+  if (!allowFetch) return lastInbox;
   const items = [];
   const testItems = [];
   const errors = [];
@@ -642,7 +647,7 @@ async function inbox() {
   const diagnostics = {};
   for (const connector of connectors.values()) {
     try {
-      const result = await connector.listMessages();
+      const result = await connector.listMessages({ forceSearch });
       items.push(...result.items);
       testItems.push(...(result.testItems || []));
       errors.push(...result.errors);
@@ -658,8 +663,9 @@ async function inbox() {
   items.sort((a, b) => Number(!!b.mentionsMe) - Number(!!a.mentionsMe) ||
     b.time.localeCompare(a.time));
   testItems.sort((a, b) => b.time.localeCompare(a.time));
-  return { items: items.slice(0, 60), testItems: testItems.slice(0, 10),
+  lastInbox = { items: items.slice(0, 60), testItems: testItems.slice(0, 10),
     errors, errorsBySource, failedSources, diagnostics };
+  return lastInbox;
 }
 
 async function issues() {
@@ -713,11 +719,20 @@ async function customTasks() {
   return { items, errors };
 }
 
-async function snapshot(force = false) {
+async function snapshot(force = false, manualScan = false) {
+  if (scan.paused && !manualScan && snapshotCache) {
+    snapshotCache = { ...snapshotCache, date: new Date().toISOString(),
+      scan: { ...scan }, automation, larkRealtime, slackRealtime };
+    return snapshotCache;
+  }
   if (!force && snapshotCache && Date.now() < snapshotExpiry) return snapshotCache;
-  await refreshQuotaProbes();
+  if (!scan.paused || manualScan) await refreshQuotaProbes();
+  const pausedWithoutCache = scan.paused && !manualScan;
   const [messages, bugs, tasks, connections, cli] = await Promise.all([
-    inbox(), issues(), customTasks(),
+    inbox(!pausedWithoutCache, manualScan),
+    pausedWithoutCache ? { items: [], errors: [], authenticated: false,
+      gitlabConfigured: false } : issues(),
+    pausedWithoutCache ? { items: [], errors: [] } : customTasks(),
     Promise.all([...connectors.values()].map(connector => connector.status())),
     cliStatus(),
   ]);
@@ -1354,14 +1369,15 @@ async function autoSolve() {
   }
 }
 
-async function scanWorkSources() {
+async function scanWorkSources(manual = false) {
+  if (scan.paused && !manual) return scan;
   if (scanPromise) return scanPromise;
   scan.status = 'running';
   scan.error = null;
   snapshotExpiry = 0;
   scanPromise = (async () => {
     try {
-      const current = await snapshot(true);
+      const current = await snapshot(true, manual);
       const healthySources = new Set([...connectors.keys()]
         .filter(source => !current.inboxFailedSources?.includes(source)));
       const items = current.messages.filter(item => healthySources.has(item.source));
@@ -1397,10 +1413,10 @@ async function scanWorkSources() {
       }
       if (automation.autoReply) await revisitWatchingReplies(items);
       while (seenMessages.size > 1500) seenMessages.delete(seenMessages.values().next().value);
-      scan.status = current.inboxErrors?.length ? 'partial' : 'idle';
+      scan.status = scan.paused ? 'paused' : current.inboxErrors?.length ? 'partial' : 'idle';
       scan.error = current.inboxErrors?.length ? current.inboxErrors.join(' · ').slice(0, 500) : null;
     } catch (error) {
-      scan.status = 'error';
+      scan.status = scan.paused ? 'paused' : 'error';
       scan.error = String(error.message || error);
     } finally {
       scan.lastScanAt = new Date().toISOString();
@@ -1414,6 +1430,12 @@ async function scanWorkSources() {
 
 async function processIncomingMessage(item) {
   if (!item) return;
+  lastInbox.items = [item, ...lastInbox.items.filter(previous =>
+    previous.source !== item.source || previous.id !== item.id)].slice(0, 60);
+  if (scan.paused && snapshotCache) {
+    snapshotCache.messages = [item, ...snapshotCache.messages.filter(previous =>
+      previous.source !== item.source || previous.id !== item.id)].slice(0, 60);
+  }
   if (!baselineSources.has(item.source)) return;
   if (automation.enabledAt && Date.parse(item.time) < Date.parse(automation.enabledAt)) {
     seenMessages.add(messageScanKey(item));
@@ -1460,8 +1482,12 @@ function clearSeenForRetry(item) {
 
 let scanTimer;
 function scheduleScan(delayMs) {
-  if (!connectors.size) return;
   clearTimeout(scanTimer);
+  if (!connectors.size || scan.paused) {
+    scan.nextScanAt = null;
+    snapshotExpiry = 0;
+    return;
+  }
   scan.nextScanAt = new Date(Date.now() + delayMs).toISOString();
   snapshotExpiry = 0;
   scanTimer = setTimeout(async () => {
@@ -1539,8 +1565,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/scan') return respond(res, 200, scan);
     if (req.method === 'POST' && url.pathname === '/api/scan') {
       if (!connectors.size) throw new Error('Chưa cấu hình nguồn công việc');
-      void scanWorkSources();
+      void scanWorkSources(true);
       return respond(res, 202, scan);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/scan/pause') {
+      const body = await bodyJson(req);
+      if (typeof body.paused !== 'boolean') throw new Error('paused phải là boolean');
+      scan.paused = body.paused;
+      scan.status = !connectors.size ? 'disabled' :
+        scanPromise ? 'running' : scan.paused ? 'paused' : 'idle';
+      scheduleScan(scan.paused ? scanIntervalMs : 1_000);
+      await saveScan();
+      snapshotExpiry = 0;
+      return respond(res, 200, scan);
     }
     if (req.method === 'POST' && url.pathname === '/api/automation') {
       return respond(res, 200, await saveAutomation(await bodyJson(req)));
@@ -1589,8 +1626,9 @@ server.listen(config.port || 8787, config.host || '127.0.0.1', () => {
   console.log(`Agent Hub listening on ${config.host || '127.0.0.1'}:${config.port || 8787}`);
 });
 if (config.autoSolveBugs) {
-  setTimeout(() => autoSolve().catch(console.error), 5000);
-  setInterval(() => autoSolve().catch(console.error), Math.max(5, config.pollMinutes || 15) * 60_000);
+  setTimeout(() => { if (!scan.paused) autoSolve().catch(console.error); }, 5000);
+  setInterval(() => { if (!scan.paused) autoSolve().catch(console.error); },
+    Math.max(5, config.pollMinutes || 15) * 60_000);
 }
 if ((config.larkPersonal?.enabled && config.larkPersonal.eventsEnabled === true) ||
     (config.slack?.socketMode === true && process.env[config.slack.appTokenEnv || 'AGENT_HUB_SLACK_APP_TOKEN'])) {
