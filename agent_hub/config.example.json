@@ -34,6 +34,7 @@
   "gitlabRepos": [
     {"name": "my-backend", "remote": "git@git.example.com:team/my-backend.git"}
   ],
+  "gitlabIssues": {"host": "git.example.com", "tokenEnv": "AGENT_HUB_GITLAB_TOKEN", "tokenCommand": ["security", "find-generic-password", "-s", "agent-hub-gitlab", "-w"]},
   "customSources": [],
   "analysisSources": [
     {"id": "sentry", "name": "Sentry", "kind": "errors", "command": "/absolute/path/to/sentry-query", "args": ["search", "{query}"], "enabled": false}

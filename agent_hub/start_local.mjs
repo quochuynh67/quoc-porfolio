@@ -31,6 +31,7 @@ await fs.writeFile(configPath, JSON.stringify({
   defaultWorkspace: localConfig.defaultWorkspace || path.resolve(here, '..'),
   repos: localConfig.repos || [],
   gitlabRepos: localConfig.gitlabRepos || [],
+  gitlabIssues: localConfig.gitlabIssues,
   customSources: localConfig.customSources || [],
   analysisSources: localConfig.analysisSources || [],
   quotaProbes: localConfig.quotaProbes || [],

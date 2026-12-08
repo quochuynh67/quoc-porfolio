@@ -15,6 +15,7 @@ final Map<String, int> routeToPageIndex = {
   '/retroGame': 7,
   '/localizationManager': 8,
   '/journal': 9,
+  '/agentHub': 10,
 };
 
 void goToPage(int index, {Map<String, String>? queryParameters}) {
@@ -45,6 +46,7 @@ const Map<int, String> pageTitles = {
   7: 'Retro Game',
   8: 'Localization Manager',
   9: 'Dev Journal',
+  10: 'Agent Hub',
 };
 
 const String siteTitle = 'Quoc67k1';

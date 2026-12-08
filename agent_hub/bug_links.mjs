@@ -19,7 +19,7 @@ export function relatedIssues(message, issues) {
       const overlap = [...titleWords].filter(word => messageWords.has(word));
       if (overlap.length >= 2) reason = `Trùng từ khóa: ${overlap.slice(0, 3).join(', ')}`;
     }
-    if (reason) matches.push({ repo: issue.repo, number: issue.number,
+    if (reason) matches.push({ source: issue.source || 'github', repo: issue.repo, number: issue.number,
       title: issue.title, url: issue.url, reason });
   }
   return matches.slice(0, 3);

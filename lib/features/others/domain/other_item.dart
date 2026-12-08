@@ -20,6 +20,13 @@ class OtherModel {
 
 List<OtherModel> otherList = [
   OtherModel(
+    name: 'Agent Hub',
+    type: 'AI developer workspace',
+    date: 'Self-hosted 24/7',
+    skills: ['Claude & Codex CLI', 'Slack', 'Lark', 'GitHub issues'],
+    pageIndex: 10,
+  ),
+  OtherModel(
     name: 'Dev Journal',
     type: 'Engineering blog & notes',
     date: 'Living knowledge base',

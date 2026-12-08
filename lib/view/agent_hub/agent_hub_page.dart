@@ -395,6 +395,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
         await _api('/api/solve', data: {
           'repoName': issue['repo'],
           'number': issue['number'],
+          'issueSource': issue['source'] ?? 'github',
           'provider': 'auto',
         });
       });
@@ -1760,7 +1761,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
     final testMessages = _snapshot?['testMessages'] as List<dynamic>? ?? [];
     final issues = _snapshot?['issues'] as List<dynamic>? ?? [];
     final workspace = _snapshot?['workspace'] as Map<String, dynamic>? ?? {};
-    final hasGitHubIssues = [
+    final hasIssueSources = workspace['gitlabIssuesConfigured'] == true || [
       ...(workspace['repos'] as List? ?? []),
       ...(workspace['configuredRepos'] as List? ?? []),
     ].any((repo) => repo is Map && repo['github'] != null);
@@ -1918,8 +1919,8 @@ class _AgentHubPageState extends State<AgentHubPage> {
                               const Color(0xff84b5ff)),
                           _badge('$dueToday task đến hạn',
                               const Color(0xfff6d47c)),
-                          if (hasGitHubIssues)
-                            _badge('${issues.length} GitHub issue bug',
+                          if (hasIssueSources)
+                            _badge('${issues.length} issue bug',
                                 const Color(0xffffa578)),
                           _badge('$active agent đang chạy', _accent),
                         ])),
@@ -2037,7 +2038,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
                         ]),
                   const SizedBox(height: 12),
                   _workflowPanel(messages),
-                  if (hasGitHubIssues) ...[
+                  if (hasIssueSources) ...[
                     const SizedBox(height: 12),
                     _bugs(issues),
                   ],
@@ -2217,6 +2218,11 @@ class _AgentHubPageState extends State<AgentHubPage> {
       const SizedBox(height: 12),
       const Text('Repo GitLab khi không có bản local',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      Text(workspace['gitlabIssuesConfigured'] == true
+          ? 'GitLab issue đã kết nối; bug có nhãn sẽ xuất hiện trong hàng đợi.'
+          : 'Để đọc GitLab issue, đặt gitlabIssues.host và AGENT_HUB_GITLAB_TOKEN trên máy host. Repo local vẫn dùng được để phân tích code.',
+          style: const TextStyle(color: _muted, fontSize: 11)),
       const SizedBox(height: 5),
       const Text(
           'Agent dùng bản local trước. Nếu chưa có, host clone repo GitLab đã cho phép bằng phiên Git đăng nhập trên máy, đọc code trong job rồi xóa bản tạm. Không lưu token trong dashboard.',
@@ -2551,15 +2557,16 @@ class _AgentHubPageState extends State<AgentHubPage> {
                     Text('${raw['title']}',
                         style: const TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w600)),
-                    Text('${raw['repo']} · #${raw['number']}',
+                    Text('${raw['source'] ?? 'github'} · ${raw['repo']} · #${raw['number']}',
                         style: const TextStyle(color: _muted, fontSize: 11)),
                   ])),
               const SizedBox(width: 8),
               OutlinedButton(
-                  onPressed: _busy || _demo
+                  onPressed: _busy || _demo || raw['canSolve'] == false
                       ? null
                       : () => _solve(raw as Map<String, dynamic>),
-                  child: const Text('Giao agent')),
+                  child: Text(raw['canSolve'] == false
+                      ? 'Cần repo local' : 'Giao agent')),
             ]),
           ],
         ],
