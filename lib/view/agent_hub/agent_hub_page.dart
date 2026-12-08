@@ -216,7 +216,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
     setState(() => _busy = true);
     try {
       final response = await _client
-          .get(Uri.parse('http://127.0.0.1:8787/api/local-pair'))
+          .get(Uri.parse('http://127.0.0.1:8788/api/local-pair'))
           .timeout(const Duration(seconds: 5));
       final result = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode != 200 || result['token'] is! String) {
@@ -1872,6 +1872,17 @@ class _AgentHubPageState extends State<AgentHubPage> {
                               ? '●  DEMO · dữ liệu minh họa'
                               : '●  Đã kết nối',
                           _demo ? const Color(0xfff6d47c) : _accent),
+                      if (!_demo && Uri.base.host == '127.0.0.1')
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: _token.text));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Đã sao chép token host. Chỉ dán vào Agent Hub trên máy của bạn.')));
+                          },
+                          icon: const Icon(Icons.copy, size: 16),
+                          label: const Text('Sao chép token cho máy khác'),
+                        ),
                   ]),
               const SizedBox(height: 22),
               if (_snapshot == null)
@@ -1895,6 +1906,9 @@ class _AgentHubPageState extends State<AgentHubPage> {
                       const SizedBox(height: 6),
                       const Text('Mở địa chỉ local và tự kết nối, không cần nhập URL hoặc token. Máy này phải đang chạy Agent Hub; nếu chưa, chạy flutter build web và node agent_hub/start_local.mjs trong thư mục dự án.',
                           style: TextStyle(color: _muted, fontSize: 12)),
+                      const SizedBox(height: 6),
+                      const Text('Đang mở trên Windows? 127.0.0.1 là Windows, không phải Mac. Nếu dùng cùng mạng, bật Remote Login trên Mac và tạo SSH tunnel từ Windows tới Mac trước khi bấm nút trên.',
+                          style: TextStyle(color: _muted, fontSize: 12)),
                       const SizedBox(height: 16),
                       ExpansionTile(
                           tilePadding: EdgeInsets.zero,
@@ -1904,6 +1918,9 @@ class _AgentHubPageState extends State<AgentHubPage> {
                           subtitle: const Text('Nhập URL HTTPS và token của host',
                               style: TextStyle(color: _muted, fontSize: 12)),
                           children: [
+                            const Text('127.0.0.1 trên máy này không phải MacBook. Trên Mac, tạo URL HTTPS cho API host rồi sao chép token từ trang Agent Hub local trên Mac. Mở trang Agent Hub công khai trên Windows, dán URL HTTPS và token vào đây.',
+                                style: TextStyle(color: _muted, fontSize: 12)),
+                            const SizedBox(height: 10),
                             if (compact) ...[
                               _input(_endpoint, 'https://agent.example.com', 'URL HTTPS của host'),
                               const SizedBox(height: 10),

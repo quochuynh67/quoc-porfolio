@@ -42,11 +42,12 @@ await fs.writeFile(configPath, JSON.stringify({
   larkPersonal: { enabled: true, eventsEnabled: true, ...localConfig.larkPersonal },
 }), { mode: 0o600 });
 
+const hostToken = randomBytes(32).toString('hex');
 const backend = spawn(process.execPath, [path.join(here, 'server.mjs')], {
   env: {
     ...process.env,
     AGENT_HUB_CONFIG: configPath,
-    AGENT_HUB_TOKEN: randomBytes(32).toString('hex'),
+    AGENT_HUB_TOKEN: hostToken,
   },
   stdio: 'inherit',
 });
@@ -80,6 +81,22 @@ const types = {
 const website = http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (pathname === '/api/local-pair') {
+      const address = req.socket.remoteAddress;
+      const local = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+      if (req.method !== 'GET' || !local || req.headers.host !== '127.0.0.1:8788' ||
+          (req.headers.origin && req.headers.origin !== 'http://127.0.0.1:8788') ||
+          (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
+          req.headers.forwarded || req.headers['x-forwarded-for'] ||
+          req.headers['cf-connecting-ip']) {
+        res.writeHead(403).end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end(JSON.stringify({ token: hostToken }));
+      return;
+    }
     const relative = pathname.replace(/^\/+/, '');
     let file = path.resolve(webRoot, relative);
     if (file !== webRoot && !file.startsWith(`${webRoot}${path.sep}`)) {

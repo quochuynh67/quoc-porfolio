@@ -12,6 +12,16 @@ Slack có thể nhận `app_mention` và tin mới qua Socket Mode, không cần
 
 Để chạy trên chính máy đang mở Chrome, sau khi `flutter build web`, chạy `node agent_hub/start_local.mjs` và mở `http://127.0.0.1:8788/agentHub`. Bấm **Kết nối host trên máy này**. Launcher tạo token ngẫu nhiên tạm thời và chạy cả web lẫn backend trên loopback; nút chỉ hoạt động từ trang local này. Nếu chưa đăng nhập Lark hoặc GitHub, dùng **Xem demo** để xem dữ liệu minh họa. Trình duyệt không tự khởi động được tiến trình host; launcher cần chạy trước.
 
+### Mở từ Windows khi Mac đang chạy Agent Hub
+
+`127.0.0.1` trên Windows là chính Windows. Nếu hai máy cùng mạng nội bộ, trên Mac bật **System Settings → General → Sharing → Remote Login** và chỉ cho phép tài khoản macOS của bạn. Trong PowerShell trên Windows, chạy (thay tên tài khoản và IP của Mac):
+
+```powershell
+ssh -N -L 8787:127.0.0.1:8787 -L 8788:127.0.0.1:8788 <mac-user>@<mac-ip>
+```
+
+Giữ cửa sổ PowerShell chạy, mở `http://127.0.0.1:8788/agentHub?connectLocal=1` trên Windows. SSH chuyển cả trang web và API qua kết nối riêng tới Mac; nút ghép nối local hoạt động và không cần chuyển token thủ công. Khi đóng SSH, Windows mất kết nối. Nếu hai máy không cùng mạng, dùng VPN riêng hỗ trợ SSH hoặc một host HTTPS có xác thực bổ sung. Cloudflare Quick Tunnel không phù hợp cho Agent Hub công việc vì URL công khai và thay đổi mỗi lần khởi động. [Cloudflare Quick Tunnel documentation](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
 Trên macOS, sau khi build, chạy `node agent_hub/host_service.mjs install` để cài LaunchAgent. Nó tự khởi động khi **tài khoản macOS đăng nhập**, giữ tiến trình chạy và khởi động lại nếu backend dừng. Kiểm tra bằng `node agent_hub/host_service.mjs status`, gỡ bằng `node agent_hub/host_service.mjs uninstall`. Log nằm trong `agent_hub/data/local/service-logs`. Máy phải bật, có mạng và không đăng xuất tài khoản; để chạy cả khi không có phiên đăng nhập, cần dịch vụ hệ thống riêng. Dashboard local yêu cầu bấm kết nối lại sau khi service khởi động lại vì token được tạo ngẫu nhiên mỗi phiên.
 
 ### Trả lời bằng Lark bot

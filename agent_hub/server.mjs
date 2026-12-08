@@ -1484,12 +1484,6 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'OPTIONS') return respond(res, origins.has(origin) ? 204 : 403, {});
   if (origin && !origins.has(origin)) return respond(res, 403, { error: 'Origin is not allowed' });
-  if (req.method === 'GET' && req.url === '/api/local-pair' && config.localPreview === true) {
-    const address = req.socket.remoteAddress;
-    const local = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
-    if (!local || !origin || !origins.has(origin)) return respond(res, 403, { error: 'Local pairing is not allowed' });
-    return respond(res, 200, { token });
-  }
   if (!safeEqual(req.headers.authorization?.replace(/^Bearer /, ''), token)) return respond(res, 401, { error: 'Unauthorized' });
   const url = new URL(req.url, 'http://localhost');
   try {

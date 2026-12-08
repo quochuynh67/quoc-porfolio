@@ -45,10 +45,9 @@ test('API requires token, blocks other origins, and validates send targets', asy
     const headers = { Authorization: `Bearer ${token}` };
     assert.equal((await fetch(`${base}/api/jobs`)).status, 401);
     assert.equal((await fetch(`${base}/api/jobs`, { headers: { ...headers, Origin: 'https://evil.example' } })).status, 403);
-    assert.equal((await fetch(`${base}/api/local-pair`)).status, 403);
+    assert.equal((await fetch(`${base}/api/local-pair`)).status, 401);
     const pair = await fetch(`${base}/api/local-pair`, { headers: { Origin: 'https://portfolio.example' } });
-    assert.equal(pair.status, 200);
-    assert.equal((await pair.json()).token, token);
+    assert.equal(pair.status, 401);
     const privateNetwork = await fetch(`${base}/api/local-pair`, {
       method: 'OPTIONS', headers: { Origin: 'https://portfolio.example',
         'Access-Control-Request-Private-Network': 'true' },
