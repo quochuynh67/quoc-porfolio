@@ -957,15 +957,27 @@ class _AgentHubPageState extends State<AgentHubPage> {
     if (rows.isEmpty) return const SizedBox.shrink();
     final required = rows.where((raw) => raw['required'] == true).toList();
     final ready = required.where((raw) => raw['status'] == 'ready').length;
+    final missing = required.where((raw) => raw['status'] != 'ready').toList();
+    final optionalMissing = rows.where((raw) => raw['required'] != true &&
+      raw['status'] != 'ready').length;
     return _panel(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _heading('MÁY HOST', 'Máy này cần gì để chạy 24/7'),
+        _heading('TRẠNG THÁI HOST', 'Sẵn sàng vận hành',
+          trailing: _badge('$ready/${required.length} bắt buộc',
+            missing.isEmpty ? _accent : const Color(0xffffc889))),
         const SizedBox(height: 6),
-        Text('$ready/${required.length} điều kiện bắt buộc đã sẵn sàng. Trạng thái được kiểm tra trên máy host đang kết nối, không phải trình duyệt.',
+        Text(missing.isEmpty
+          ? 'Máy host đã có đủ công cụ bắt buộc.${optionalMissing > 0 ? ' $optionalMissing kết nối tùy chọn chưa thiết lập.' : ''}'
+          : 'Cần hoàn tất: ${missing.map((raw) => raw['name']).join(', ')}.',
           style: const TextStyle(color: _muted, fontSize: 12)),
-        const SizedBox(height: 12),
-        for (final raw in rows) ...[
+        Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            title: const Text('Xem chi tiết công cụ và kết nối',
+              style: TextStyle(color: Colors.white, fontSize: 13)),
+            children: [for (final raw in rows) ...[
           const Divider(color: _border, height: 16),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(raw['status'] == 'ready' ? Icons.check_circle_outline :
@@ -991,7 +1003,8 @@ class _AgentHubPageState extends State<AgentHubPage> {
                 icon: const Icon(Icons.open_in_new, size: 14),
                 label: const Text('Cài đặt')),
           ]),
-        ],
+        ]]),
+        ),
       ],
     ));
   }
@@ -1551,87 +1564,111 @@ class _AgentHubPageState extends State<AgentHubPage> {
     ]));
   }
 
+  Widget _settingsGroup(String title, String subtitle, IconData icon,
+      Widget child) =>
+      Container(
+        decoration: BoxDecoration(
+          color: _surface,
+          border: Border.all(color: _border),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            leading: Icon(icon, color: _accent, size: 20),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 18),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            title: Text(title, style: const TextStyle(
+              color: Colors.white, fontWeight: FontWeight.w700)),
+            subtitle: Text(subtitle, style: const TextStyle(
+              color: _muted, fontSize: 12)),
+            children: [child],
+          ),
+        ),
+      );
+
   Widget _settingsPanel() {
     final connections = _snapshot?['connections'] as List? ?? [];
-    return Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: true,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 18),
-          collapsedBackgroundColor: _surface,
-          backgroundColor: _surface,
-          iconColor: _accent,
-          collapsedIconColor: _accent,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          collapsedShape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Cấu hình host, nguồn phân tích và AI',
-              style:
-                  TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          subtitle: const Text('Repo, logs, issue và CLI trên máy host',
-              style: TextStyle(color: _muted, fontSize: 12)),
-          children: [
-            Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _panel(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            _heading('Máy host', 'Kết nối riêng tư'),
-                            const SizedBox(height: 12),
-                            _input(_endpoint, 'https://agent.example.com',
-                                'URL HTTPS'),
-                            const SizedBox(height: 10),
-                            _input(_token, 'Access token', 'Token',
-                                secret: true),
-                            const SizedBox(height: 10),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              FilledButton.icon(
-                                  onPressed: _busy ? null : () => _refresh(),
-                                  icon: const Icon(Icons.sync, size: 16),
-                                  label: const Text('Kết nối / làm mới')),
-                              OutlinedButton.icon(
-                                  onPressed: _busy ? null : _connectLocal,
-                                  icon: const Icon(Icons.computer, size: 16),
-                                  label: const Text('Kết nối máy này')),
-                            ]),
-                            const SizedBox(height: 10),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final connection in connections)
-                                _badge(
-                                    '${connection['name']} · ${connection['detail'] ?? ''}',
-                                    connection['connected'] == true
-                                        ? _accent
-                                        : const Color(0xfff6d47c)),
-                            ]),
-                            for (final connection in connections.where(
-                                (item) => item['id'] == 'lark_personal')) ...[
-                              const SizedBox(height: 8),
-                              SelectableText(
-                                  'Lark CLI: profile ${connection['profile'] ?? '(mặc định)'} · App ID ${connection['appId'] ?? '(chưa có)'}',
-                                  style: const TextStyle(
-                                      color: _muted, fontSize: 11)),
-                              const Text(
-                                  'Đổi tổ chức trong Lark desktop không đổi phiên CLI. Hãy cấp quyền cho profile riêng của tổ chức mới rồi đổi cấu hình host.',
-                                  style: TextStyle(
-                                      color: Color(0xffffc889), fontSize: 11)),
-                            ],
-                          ])),
-                      const SizedBox(height: 14),
-                      _repoPanel(),
-                      const SizedBox(height: 14),
-                      _analysisSourcesPanel(),
-                      const SizedBox(height: 14),
-                      _cliStatusPanel(),
-                      const SizedBox(height: 14),
-                      _modelPolicyPanel(),
-                    ]))
+    final workspace = _snapshot?['workspace'] as Map? ?? {};
+    final repoCount = (workspace['repos'] as List? ?? []).length +
+      (workspace['configuredRepos'] as List? ?? []).length;
+    final gitlabCount = (workspace['gitlabRepos'] as List? ?? []).length;
+    final sourceCount = (_snapshot?['analysisSources'] as List? ?? [])
+      .where((source) => source['enabled'] == true).length;
+    final agents = _snapshot?['cli'] as List? ?? [];
+    final readyAgents = agents.where((agent) => agent['status'] == 'ready').length;
+    final lark = connections.where((item) => item['id'] == 'lark_personal').firstOrNull;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _heading('CÀI ĐẶT', 'Kết nối máy host và nguồn công việc'),
+        const SizedBox(height: 8),
+        const Text('Chọn từng mục bên dưới để cấu hình. Trạng thái vận hành và nút dừng quét nằm ở Tổng quan.',
+          style: TextStyle(color: _muted, fontSize: 12)),
+      ])),
+      const SizedBox(height: 12),
+      _settingsGroup('1. Kết nối host và Lark',
+        lark == null ? 'Chưa có Lark' :
+          'Lark: ${lark['detail'] ?? 'chưa kết nối'} · ${lark['connected'] == true ? 'sẵn sàng' : 'cần kiểm tra'}',
+        Icons.link_outlined,
+        _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Host: ${_endpoint.text.isEmpty ? 'Chưa kết nối' : _endpoint.text}',
+            style: const TextStyle(color: Colors.white, fontSize: 12)),
+          if (lark != null) ...[
+            const SizedBox(height: 8),
+            SelectableText('Lark CLI: profile ${lark['profile'] ?? '(mặc định)'} · App ID ${lark['appId'] ?? '(chưa có)'}',
+              style: const TextStyle(color: _muted, fontSize: 12)),
           ],
-        ));
+          const SizedBox(height: 10),
+          for (final connection in connections)
+            Padding(padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Icon(connection['connected'] == true ? Icons.check_circle_outline : Icons.error_outline,
+                  size: 16, color: connection['connected'] == true ? _accent : const Color(0xffffc889)),
+                const SizedBox(width: 7),
+                Expanded(child: Text('${connection['name']}: ${connection['detail'] ?? ''}',
+                  style: const TextStyle(color: _muted, fontSize: 12))),
+              ])),
+          Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Đổi URL hoặc token của host',
+                style: TextStyle(color: Colors.white, fontSize: 13)),
+              children: [
+                _input(_endpoint, 'https://agent.example.com', 'URL HTTPS'),
+                const SizedBox(height: 10),
+                _input(_token, 'Access token', 'Token', secret: true),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilledButton.icon(onPressed: _busy ? null : () => _refresh(),
+                    icon: const Icon(Icons.sync, size: 16),
+                    label: const Text('Kết nối / làm mới')),
+                  OutlinedButton.icon(onPressed: _busy ? null : _connectLocal,
+                    icon: const Icon(Icons.computer, size: 16),
+                    label: const Text('Kết nối máy này')),
+                ]),
+              ],
+            )),
+        ])),
+      ),
+      const SizedBox(height: 12),
+      _settingsGroup('2. Source code',
+        '$repoCount repo local · $gitlabCount repo GitLab dự phòng',
+        Icons.code_outlined, _repoPanel()),
+      const SizedBox(height: 12),
+      _settingsGroup('3. Logs và tài liệu',
+        '$sourceCount nguồn phân tích đang bật',
+        Icons.manage_search_outlined, _analysisSourcesPanel()),
+      const SizedBox(height: 12),
+      _settingsGroup('4. AI và kiểm chứng',
+        '$readyAgents CLI sẵn sàng · chọn agent chính và người kiểm chứng',
+        Icons.smart_toy_outlined,
+        Column(children: [_cliStatusPanel(), const SizedBox(height: 12),
+          _modelPolicyPanel()])),
+      const SizedBox(height: 12),
+      _settingsGroup('5. Quota và giới hạn',
+        'Xem trạng thái sử dụng và đường dẫn tới nhà cung cấp',
+        Icons.data_usage_outlined, _quotaPanel()),
+    ]);
   }
 
   Widget _directPanel() {
@@ -2042,37 +2079,9 @@ class _AgentHubPageState extends State<AgentHubPage> {
                 ]),
                 const SizedBox(height: 16),
                 if (_section == 'overview') ...[
-                  _hostRequirementsPanel(),
-                  const SizedBox(height: 12),
-                  _panel(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        _heading('KHẢ NĂNG HOẠT ĐỘNG', 'Điều kiện để chạy tự động 24/7'),
-                        const SizedBox(height: 10),
-                        for (final raw in (_snapshot?['readiness'] as List? ?? []))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 7),
-                            child: Row(children: [
-                              Icon(raw['ready'] == true
-                                  ? Icons.check_circle_outline
-                                  : Icons.error_outline,
-                                  size: 16,
-                                  color: raw['ready'] == true
-                                      ? _accent
-                                      : const Color(0xffffc889)),
-                              const SizedBox(width: 8),
-                              Text('${raw['name']}: ',
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
-                              Expanded(child: Text('${raw['detail'] ?? ''}',
-                                  style: const TextStyle(color: _muted, fontSize: 12))),
-                            ]),
-                          ),
-                      ])),
-                  const SizedBox(height: 12),
                   _scanPanel(),
+                  const SizedBox(height: 12),
+                  _hostRequirementsPanel(),
                   const SizedBox(height: 12),
                   _panel(
                       child: Column(
@@ -2163,13 +2172,7 @@ class _AgentHubPageState extends State<AgentHubPage> {
                   ],
                 ],
                 if (_section == 'direct') _directPanel(),
-                if (_section == 'settings') ...[
-                  _hostRequirementsPanel(),
-                  const SizedBox(height: 12),
-                  _quotaPanel(),
-                  const SizedBox(height: 12),
-                  _settingsPanel(),
-                ],
+                if (_section == 'settings') _settingsPanel(),
               ],
             ]),
           ),
