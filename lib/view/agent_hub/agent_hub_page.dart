@@ -938,6 +938,50 @@ class _AgentHubPageState extends State<AgentHubPage> {
     ]));
   }
 
+  Widget _hostRequirementsPanel() {
+    final rows = _snapshot?['hostRequirements'] as List? ?? [];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final required = rows.where((raw) => raw['required'] == true).toList();
+    final ready = required.where((raw) => raw['status'] == 'ready').length;
+    return _panel(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _heading('MÁY HOST', 'Máy này cần gì để chạy 24/7'),
+        const SizedBox(height: 6),
+        Text('$ready/${required.length} điều kiện bắt buộc đã sẵn sàng. Trạng thái được kiểm tra trên máy host đang kết nối, không phải trình duyệt.',
+          style: const TextStyle(color: _muted, fontSize: 12)),
+        const SizedBox(height: 12),
+        for (final raw in rows) ...[
+          const Divider(color: _border, height: 16),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(raw['status'] == 'ready' ? Icons.check_circle_outline :
+              raw['status'] == 'optional' ? Icons.remove_circle_outline :
+              Icons.error_outline, size: 18,
+              color: raw['status'] == 'ready' ? _accent :
+                raw['status'] == 'optional' ? _muted : const Color(0xffffc889)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${raw['name']}${raw['required'] == true ? ' · bắt buộc' : ' · tùy chọn'}',
+                  style: const TextStyle(color: Colors.white,
+                    fontWeight: FontWeight.w700, fontSize: 13)),
+                Text('${raw['detail'] ?? ''}',
+                  style: const TextStyle(color: _muted, fontSize: 12)),
+                if (raw['status'] != 'ready')
+                  Text('${raw['hint'] ?? ''}',
+                    style: const TextStyle(color: Color(0xffffc889), fontSize: 11)),
+              ])),
+            if ('${raw['url'] ?? ''}'.startsWith('https://'))
+              TextButton.icon(onPressed: () => launchUrl(Uri.parse('${raw['url']}'),
+                webOnlyWindowName: '_blank'),
+                icon: const Icon(Icons.open_in_new, size: 14),
+                label: const Text('Cài đặt')),
+          ]),
+        ],
+      ],
+    ));
+  }
+
   Widget _quotaPanel() {
     final rows = _snapshot?['quotas'] as List? ?? [];
     if (rows.isEmpty) return const SizedBox.shrink();
@@ -1878,6 +1922,10 @@ class _AgentHubPageState extends State<AgentHubPage> {
                                 'Token chỉ lưu trong phiên trình duyệt này.',
                                 style: TextStyle(color: _muted, fontSize: 12)),
                           ]),
+                      const SizedBox(height: 10),
+                      const Text(
+                          'Trang web dùng được trên mọi máy. Máy chạy Agent Hub cần Node.js, Git, Claude hoặc Codex CLI và nguồn tin công việc. Để truy cập từ máy khác, nhập URL HTTPS của host; localhost chỉ dùng trên chính máy host.',
+                          style: TextStyle(color: _muted, fontSize: 12)),
                     ])),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -1952,6 +2000,8 @@ class _AgentHubPageState extends State<AgentHubPage> {
                 ]),
                 const SizedBox(height: 16),
                 if (_section == 'overview') ...[
+                  _hostRequirementsPanel(),
+                  const SizedBox(height: 12),
                   _panel(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2072,6 +2122,8 @@ class _AgentHubPageState extends State<AgentHubPage> {
                 ],
                 if (_section == 'direct') _directPanel(),
                 if (_section == 'settings') ...[
+                  _hostRequirementsPanel(),
+                  const SizedBox(height: 12),
                   _quotaPanel(),
                   const SizedBox(height: 12),
                   _settingsPanel(),

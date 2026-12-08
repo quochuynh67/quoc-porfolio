@@ -4,6 +4,8 @@
 
 Dashboard tại `/agentHub` đọc tin từ các connector công việc (hiện có Lark cá nhân, Lark bot và Slack), dùng repo local hoặc GitLab cùng các nguồn log CLI để phân tích, trả lời và chuẩn bị bản vá bằng Claude/Codex trên máy host luôn bật. Backend chạy **trên máy host**; Firebase Hosting chỉ phục vụ giao diện Flutter.
 
+Trang web có thể mở từ bất kỳ máy nào. Sau khi kết nối host, mục **Máy này cần gì để chạy 24/7** kiểm tra Node.js, Git, AI CLI đã đăng nhập, nguồn tin công việc, repo và các công cụ tùy chọn ngay trên **máy host đang kết nối**. Nếu chưa kết nối, trang chỉ hướng dẫn cấu hình, không thể kiểm tra CLI của thiết bị qua trình duyệt. Host trên máy khác cần URL HTTPS (reverse proxy hoặc mạng riêng/VPN) và access token; `127.0.0.1` chỉ trỏ tới chính thiết bị đang mở trang.
+
 Slack có thể nhận `app_mention` và tin mới qua Socket Mode, không cần public webhook. Bật `slack.socketMode: true`, đặt bot token vào `AGENT_HUB_SLACK_TOKEN`, app-level token có `connections:write` vào `AGENT_HUB_SLACK_APP_TOKEN`, đăng ký các event cần nghe trong Slack app và thêm bot vào channel. Để nhận tin tag **tài khoản cá nhân** thay vì tag bot, cấu hình `slack.selfUserId` và quyền đọc lịch sử channel; Socket Mode cần subscription `message.channels`/`message.groups`/`message.im` tương ứng. Với channel đã cấu hình, polling vẫn đọc các thread gần đây để phát hiện tag khi socket mất kết nối. Token và quyền phải thuộc đúng Slack workspace.
 
 Để xem giao diện khi chưa có máy host, mở `/agentHub` và bấm **Xem demo**. Dữ liệu demo được gắn nhãn rõ ràng; các nút gửi tin nhắn và giao bug bị khóa trong chế độ này.

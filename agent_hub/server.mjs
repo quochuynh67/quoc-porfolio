@@ -12,6 +12,7 @@ import { relatedIssues } from './bug_links.mjs';
 import { discoverRepositories, selectRepositories } from './workspaces.mjs';
 import { normalizeGitlabRepo, prepareCodeRepositories } from './gitlab_repos.mjs';
 import { fetchGitlabIssues, fetchGitlabIssue } from './gitlab_issues.mjs';
+import { hostRequirements } from './host_requirements.mjs';
 import { looksLikeBug, messageScanKey, wasMessageSeen,
   parseWorkTriage, workTriagePrompt } from './work_intent.mjs';
 import { agentCommand, providerOrder, providerUnavailable,
@@ -722,6 +723,10 @@ async function snapshot(force = false) {
   ]);
   const larkConnection = connections.find(item => item.id === 'lark_personal');
   const slackConnection = connections.find(item => item.id === 'slack');
+  const requirements = await hostRequirements({ run, cli, connections,
+    repos: [...repos, ...gitlabRepos],
+    gitlabIssuesConfigured: bugs.gitlabConfigured, analysisSources,
+    failedSources: messages.failedSources });
   const readiness = [
     { id: 'lark', name: 'Lark', ready: !!larkConnection?.connected &&
       !messages.failedSources.includes('lark_personal'),
@@ -758,6 +763,7 @@ async function snapshot(force = false) {
     tasks: tasks.items,
     errors: [...messages.errors, ...bugs.errors, ...tasks.errors],
     readiness,
+    hostRequirements: requirements,
     targets: [...connectors.values()].flatMap(connector => connector.listTargets()),
     connections,
     workspace: { root: workspaceRoot, repos: workspaceRepos,
