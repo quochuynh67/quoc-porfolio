@@ -8,7 +8,6 @@ import 'package:flutter_portfolio/view/projects/project_view.dart';
 import 'package:flutter_portfolio/view/retro_game/retro_game_page.dart';
 import 'package:flutter_portfolio/view/vlog/feed_page.dart';
 import 'package:flutter_portfolio/view/journal/dev_journal_page.dart';
-import 'package:flutter_portfolio/view/agent_hub/agent_hub_page.dart';
 
 import '../../core/navigation/app_navigation.dart';
 import '../customer_service/cs_screen.dart';
@@ -66,7 +65,6 @@ class HomePage extends StatelessWidget {
         const RetroGamePage(),
         const LocalizationManagerPage(),
         const DevJournalPage(),
-        const AgentHubPage(),
       ],
     );
   }
