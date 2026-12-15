@@ -124,6 +124,7 @@ flutter:
     - assets/images/projects/flutter-video-editor-realtime.png
     - assets/icons/
     - assets/ffmpeg/
+    - assets/documents/
   #   - images/a_dot_ham.jpeg
 
   shaders:

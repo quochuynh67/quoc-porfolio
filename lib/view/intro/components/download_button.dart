@@ -7,6 +7,16 @@ import '../../../core/localization/app_locale.dart';
 
 class DownloadButton extends StatelessWidget {
   const DownloadButton({super.key});
+
+  static final Uri _cvUri =
+      Uri.base.resolve('assets/assets/documents/huynh_bao_quoc_cv.pdf');
+
+  Future<void> _openCv() => launchUrl(
+        _cvUri,
+        mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_blank',
+      );
+
   @override
   Widget build(BuildContext context) {
     return Align(
@@ -14,11 +24,7 @@ class DownloadButton extends StatelessWidget {
         widthFactor: 1,
         heightFactor: 1,
         child: InkWell(
-          onTap: () {
-            // launchUrl(Uri.parse('https://drive.google.com/file/d/1xLMbcGo-g8OsmQxDZju0KflvaZOIP_qO/view?usp=share_link'));
-            launchUrl(Uri.parse(
-                'https://drive.google.com/file/d/1uBXMfK7yUYcfJSwSjF9LWyKTkJqByMar/view?usp=sharing'));
-          },
+          onTap: _openCv,
           borderRadius: BorderRadius.circular(20),
           child: Container(
             padding: const EdgeInsets.symmetric(
